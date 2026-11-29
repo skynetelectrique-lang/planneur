@@ -242,6 +242,11 @@ button.mini{background:none;border:0;padding:0;cursor:pointer}
 .rweek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;padding-left:48px;padding-right:4px}
 .rhead.rweek{padding-left:62px;padding-right:18px}
 .rrow .who{display:flex;align-items:center;gap:10px;min-width:0}
+.rsort{position:relative;padding:10px 6px 10px 14px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rsort .grip{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);touch-action:none;cursor:grab;flex-shrink:0}
+.rsort.dragging{z-index:5;box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1.5px var(--teal);transition:box-shadow .15s}
+.rsort.dragging .grip{color:var(--teal);cursor:grabbing}
+.rsort .rank{font-family:var(--serif);font-size:13px;color:var(--muted);width:16px;text-align:center;flex-shrink:0}
 .rrow .ico{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .rrow .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rrow .mt{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -559,6 +564,8 @@ const P = {
   tcc: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/><path d="M9 12.5l2 2 4-4.5"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  sort: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
+  grip: '<circle cx="9" cy="6" r=".9"/><circle cx="15" cy="6" r=".9"/><circle cx="9" cy="12" r=".9"/><circle cx="15" cy="12" r=".9"/><circle cx="9" cy="18" r=".9"/><circle cx="15" cy="18" r=".9"/>',
   more: '<circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/>',
 };
 const HABIT_ICONS = ['meditation', 'book', 'sparkle', 'calendar', 'drop', 'dumbbell', 'stretch', 'scale', 'chart', 'moon', 'trash', 'code', 'grad', 'plant', 'heart', 'star', 'water', 'pen'];
@@ -748,12 +755,13 @@ function valLabel(k, h) {
 }
 
 /* ---------- état d'interface ---------- */
-const S = { ttab: 'week', asrs: null, mtab: 'breath', jtab: 'todo', libGroup: null, todo: { q: null, showDone: false }, view: 'today', sheet: null, routFilter: 'all', run: null, showAllBacklog: false, toast: null };
+const S = { ttab: 'week', asrs: null, mtab: 'breath', jtab: 'todo', libGroup: null, todo: { q: null, showDone: false }, view: 'today', sheet: null, routFilter: 'all', rsort: false, run: null, showAllBacklog: false, toast: null };
 let lastDayFull = false;
 
 /* ---------- rendu ---------- */
 const app = () => document.getElementById('app');
 function render() {
+  if (DRAG) dragEnd();
   const scroll = window.scrollY;
   const prevView = render.view;
   let html = '';
@@ -958,9 +966,22 @@ function vRoutines() {
     heat += `<span style="background:${bg};${p >= 1 ? 'color:#2F3644;font-weight:700' : ''}">${i}</span>`;
   }
 
+  if (S.rsort) {
+    const srows = active().map((h, i) => `<div class="rrow rsort" data-id="${h.id}"><span class="between">
+      <span class="who"><span class="rank">${i + 1}</span><span class="ico" style="background:${TINT[h.color] || '#1B2740'}">${ic(h.icon, 20, 1.8, INK[h.color] || h.color)}</span>
+      <span style="display:flex;flex-direction:column;min-width:0"><span class="nm">${esc(h.name)}</span><span class="mt">${esc(freqLabel(h))}</span></span></span>
+      <span class="grip" data-grip aria-label="Glisser pour déplacer ${esc(h.name)}">${ic('grip', 22, 2.2)}</span></span></div>`).join('');
+    return `<main class="screen">
+    <header class="between" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">${active().length} routines actives</span><h1 class="h-title" style="font-size:34px">Classer</h1></div>
+      <button class="pill-btn" data-a="rsort" style="background:var(--teal);color:#131D33">${ic('check', 18, 2.4)}Terminé</button></header>
+    <p class="muted" style="font-size:13px;margin:0">Fais glisser une routine par sa poignée ${ic('grip', 14, 2.4)} pour la déplacer. Cet ordre est aussi celui de l'onglet Aujourd'hui.</p>
+    <div id="rsortlist" style="display:flex;flex-direction:column;gap:10px">${srows || '<p class="muted">Aucune routine active.</p>'}</div>
+  </main>`;
+  }
+
   return `<main class="screen">
     <header class="between" style="align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">${active().length} routines actives</span><h1 class="h-title" style="font-size:34px">Routines</h1></div>
-      <div class="row" style="gap:8px"><button class="icon-btn" data-a="settings" aria-label="Réglages">${ic('gear', 22)}</button><button class="icon-btn" data-a="hnew" aria-label="Nouvelle routine">${ic('plus', 22, 2)}</button></div></header>
+      <div class="row" style="gap:8px"><button class="icon-btn" data-a="settings" aria-label="Réglages">${ic('gear', 22)}</button><button class="icon-btn" data-a="rsort" aria-label="Classer les routines">${ic('sort', 22)}</button><button class="icon-btn" data-a="hnew" aria-label="Nouvelle routine">${ic('plus', 22, 2)}</button></div></header>
     <div class="stats">
       <div class="stat"><b>${best.n} j</b><span>${best.n ? 'Série ' + esc(best.name.toLowerCase()) : 'Meilleure série'}</span></div>
       <div class="stat"><b>${tot ? Math.round(ok / tot * 100) : 0} %</b><span>Cette semaine</span></div>
@@ -3053,7 +3074,8 @@ const TCC_ACTIONS = {
 };
 
 const A = {
-  nav: el => { S.view = el.dataset.v; render(); },
+  nav: el => { S.view = el.dataset.v; S.rsort = false; render(); },
+  rsort: () => { S.rsort = !S.rsort; window.scrollTo(0, 0); render(); },
   fab: () => openSheet({ type: 'add' }),
   scrim: (el, ev) => { if (ev.target === el) closeSheet(); },
   ring: el => {
@@ -3133,6 +3155,60 @@ const A = {
 };
 
 Object.assign(A, AMB_ACTIONS, TODO_ACTIONS, EXTRA_ACTIONS, SPORT_ACTIONS, BREATH_ACTIONS, NOTE_ACTIONS, SYNC_ACTIONS, SERRE_ACTIONS, DASH_ACTIONS, MORE_ACTIONS, GOAL_ACTIONS, TCC_ACTIONS);
+
+/* --- Classement des routines : glisser-déposer par la poignée --- */
+var DRAG = null;
+function dragPlace() {
+  const d = DRAG; if (!d) return;
+  const { row } = d;
+  row.style.transform = `translateY(${d.cy + window.scrollY - d.y0}px)`;
+  const mid = row.getBoundingClientRect().top + row.offsetHeight / 2;
+  const swap = (sib, before) => {
+    const oldRow = row.offsetTop, oldSib = sib.offsetTop;
+    before ? d.list.insertBefore(row, sib) : d.list.insertBefore(row, sib.nextElementSibling);
+    d.y0 += row.offsetTop - oldRow;
+    sib.style.transition = 'none'; sib.style.transform = `translateY(${oldSib - sib.offsetTop}px)`;
+    requestAnimationFrame(() => { sib.style.transition = 'transform .18s ease'; sib.style.transform = ''; });
+    row.style.transform = `translateY(${d.cy + window.scrollY - d.y0}px)`;
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+  const prev = row.previousElementSibling, next = row.nextElementSibling;
+  if (prev && mid < prev.getBoundingClientRect().top + prev.offsetHeight / 2) swap(prev, true);
+  else if (next && mid > next.getBoundingClientRect().top + next.offsetHeight / 2) swap(next, false);
+}
+function dragTick() {
+  if (!DRAG) return;
+  const edge = 90, h = window.innerHeight; let v = 0;
+  if (DRAG.cy < edge) v = -Math.ceil((edge - DRAG.cy) / 8);
+  else if (DRAG.cy > h - edge - 90) v = Math.ceil((DRAG.cy - (h - edge - 90)) / 8);
+  if (v) { window.scrollBy(0, v); dragPlace(); }
+  DRAG.raf = requestAnimationFrame(dragTick);
+}
+function dragEnd() {
+  const d = DRAG; if (!d) return; DRAG = null;
+  cancelAnimationFrame(d.raf);
+  d.row.classList.remove('dragging'); d.row.style.transition = 'transform .18s ease'; d.row.style.transform = '';
+  const ids = [...d.list.querySelectorAll('.rsort')].map(e => e.dataset.id);
+  const byId = Object.fromEntries(D.habits.map(h => [h.id, h]));
+  const before = active().map(h => h.id).join();
+  if (ids.join() === before) return;
+  D.habits = [...ids.map(id => byId[id]).filter(Boolean), ...D.habits.filter(h => h.archived || !ids.includes(h.id))];
+  save();
+  d.list.querySelectorAll('.rsort .rank').forEach((e, i) => { e.textContent = i + 1; });
+}
+document.addEventListener('pointerdown', ev => {
+  const g = ev.target.closest('[data-grip]'); if (!g || DRAG) return;
+  const row = g.closest('.rsort'); ev.preventDefault();
+  try { g.setPointerCapture(ev.pointerId); } catch (e) { /* rien */ }
+  DRAG = { row, list: row.parentElement, pid: ev.pointerId, cy: ev.clientY, y0: ev.clientY + window.scrollY };
+  row.style.transition = 'none'; row.classList.add('dragging');
+  if (navigator.vibrate) navigator.vibrate(12);
+  DRAG.raf = requestAnimationFrame(dragTick);
+});
+document.addEventListener('pointermove', ev => { if (!DRAG || ev.pointerId !== DRAG.pid) return; ev.preventDefault(); DRAG.cy = ev.clientY; dragPlace(); });
+document.addEventListener('pointerup', ev => { if (DRAG && ev.pointerId === DRAG.pid) dragEnd(); });
+document.addEventListener('pointercancel', ev => { if (DRAG && ev.pointerId === DRAG.pid) dragEnd(); });
+document.addEventListener('touchmove', ev => { if (DRAG) ev.preventDefault(); }, { passive: false });
 
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]'); if (!el) return;

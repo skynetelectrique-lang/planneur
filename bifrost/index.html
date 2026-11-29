@@ -2097,7 +2097,7 @@ async function syncPull() {
       // première connexion d'un appareil : La Serre fait foi, les exemples de l'app ne remontent pas
       if (first) v = Object.keys(remote).length ? remote[p] : local[p];
       else if (!lc) v = remote[p];
-      else if (!rc) v = local[p];
+      else if (!rc || local[p] === remote[p]) v = local[p];
       else if (p.includes('/Jours/')) v = local[p] !== undefined ? local[p] : remote[p];
       else { v = remote[p]; conflicts.push(p.split('/').pop().replace(/\.md$/, '')); }
       if (v !== undefined) merged[p] = v;
@@ -2147,13 +2147,15 @@ async function syncPush(force) {
     if ((D._mod || 0) <= mod) D._dirty = false;
     saveLocal(); saveSyncState(); SY.last = Date.now(); SY.err = ''; SY.retry = 0;
   } catch (e) {
-    // quelqu'un a écrit dans La Serre entre-temps : on relit, on fusionne, puis on renvoie
-    if (e && e.gh && /expected|head|oid/i.test(e.message) && (SY.retry = (SY.retry || 0) + 1) <= 3) { SY.busy = false; await syncPull(); return; }
+    // GitHub a refusé ou mal répondu (quelqu'un a écrit entre-temps, ou l'envoi est passé malgré l'erreur) :
+    // on relit La Serre, on fusionne, puis on renvoie — avec une petite pause qui s'allonge
+    if (e && !e.auth && (SY.retry = (SY.retry || 0) + 1) <= 3) { SY.busy = false; await new Promise(r => setTimeout(r, 1200 * SY.retry)); await syncPull(); return; }
+    SY.retry = 0;
     syncFail(e);
   } finally {
     SY.busy = false;
     if (SY.again) { SY.again = false; clearTimeout(SY.timer); SY.timer = setTimeout(syncPush, 800); }
-    else if (D._dirty && SY.user && !SY.err.startsWith('Clé')) { clearTimeout(SY.timer); SY.timer = setTimeout(syncPush, 8000); }
+    else if (D._dirty && SY.user && !SY.err.startsWith('Clé')) { clearTimeout(SY.timer); SY.timer = setTimeout(SY.err ? syncPull : syncPush, SY.err ? 20000 : 8000); }
     if (S.sheet && S.sheet.type === 'settings') renderSheet();
   }
 }
@@ -2214,7 +2216,7 @@ const SYNC_ACTIONS = {
     }
   },
   logout: async () => { await syncPush(); try { localStorage.removeItem(SK.token); localStorage.removeItem(SK.state); localStorage.removeItem(KEY); } catch (e) { } SY.user = null; SY.head = null; SY.remote = {}; SY.norm = {}; SY.meta = {}; closeSheet(); D = defaults(); D.since = todayKey(); S.view = 'login'; render(); },
-  'sync-now': () => { SY.err = ''; if (D._dirty) syncPush(); else syncPull(); },
+  'sync-now': () => { SY.err = ''; SY.retry = 0; syncPull(); },
   paste: () => openSheet({ type: 'paste' }),
   'paste-go': () => {
     try {

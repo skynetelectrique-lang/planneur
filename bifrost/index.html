@@ -2050,7 +2050,7 @@ async function fetchVault() {
   const repo = d.repository; if (!repo || !repo.ref) throw new Error('Dépôt La Serre introuvable');
   const files = {};
   const walk = (entries, dir) => (entries || []).forEach(en => {
-    const p = `${dir}/${en.name}`;
+    const p = `${dir}/${en.name}`.normalize('NFC');
     if (en.type === 'blob' && en.name.endsWith('.md') && en.object && typeof en.object.text === 'string') files[p] = en.object.text.replace(/\r/g, '');
     else if (en.type === 'tree' && en.object && en.object.entries) walk(en.object.entries, p);
   });
@@ -2066,7 +2066,8 @@ async function commitFiles(additions, deletions, headline) {
 }
 function localFiles() {
   const days = new Set([...(SY.meta.dayKeys || []), ...Object.keys(SY.norm).map(p => (p.match(/\/Jours\/(\d{4}-\d{2}-\d{2})\.md$/) || [])[1]).filter(Boolean)]);
-  return Vault.serialize(D, { prevFm: SY.meta.prevFm || {}, created: SY.meta.created || {}, dayKeys: [...days] });
+  const out = Vault.serialize(D, { prevFm: SY.meta.prevFm || {}, created: SY.meta.created || {}, dayKeys: [...days] });
+  return Object.fromEntries(Object.entries(out).map(([p, t]) => [p.normalize('NFC'), t]));
 }
 function adopt(files, remoteHead, remoteFiles) {
   const keepLocal = { timer: D.timer, _backupDay: D._backupDay };
@@ -2139,7 +2140,19 @@ async function syncPush(force) {
     if (!Object.keys(add).length && !del.length) { if ((D._mod || 0) <= mod) D._dirty = false; SY.err = ''; return; }
     const what = Object.keys(add).filter(p => p.startsWith(Vault.BASE)).map(p => p.split('/').pop().replace(/\.md$/, '')).map(n => /^\d{4}-\d{2}-\d{2}$/.test(n) ? (n === todayKey() ? 'aujourd\'hui' : `${fromKey(n).getDate()} ${MONTHS[fromKey(n).getMonth()]}`) : n);
     const headline = `Bifröst : ${what.length === 1 ? what[0] : what.length ? what.slice(0, 2).join(', ') + (what.length > 2 ? ` et ${what.length - 2} autres` : '') : 'rangement'}`;
-    const oid = await commitFiles(add, del, headline);
+    // un même fichier vu deux fois par GitHub (accent ou majuscule écrits autrement) ne part jamais dans les deux listes
+    const same = p => p.normalize('NFC').toLowerCase();
+    const addKeys = new Set(Object.keys(add).map(same));
+    const delOk = del.filter(p => !addKeys.has(same(p)));
+    let oid;
+    try { oid = await commitFiles(add, delOk, headline); }
+    catch (e) {
+      if (!(e && /unique/i.test(e.message) && delOk.length)) throw e;
+      // GitHub refuse encore : on range d'abord (suppressions et compost), puis on écrit le reste
+      const mine = p => p.startsWith(Vault.BASE + '/');
+      SY.head = await commitFiles(Object.fromEntries(Object.entries(add).filter(([p]) => !mine(p))), delOk, headline + ' (rangement)');
+      oid = await commitFiles(Object.fromEntries(Object.entries(add).filter(([p]) => mine(p))), [], headline);
+    }
     SY.head = oid;
     for (const [p, t] of Object.entries(add)) { SY.remote[p] = t; SY.norm[p] = t; }
     for (const p of del) { delete SY.remote[p]; delete SY.norm[p]; }

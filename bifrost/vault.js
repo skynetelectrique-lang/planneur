@@ -41,7 +41,7 @@
   const hhmm = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   const isKey = k => /^\d{4}-\d{2}-\d{2}$/.test(k);
   // Noms de fichiers valides sous Windows, iOS et Obsidian
-  const fname = s => (String(s || 'Sans titre').replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.+$/, '') || 'Sans titre').slice(0, 90);
+  const fname = s => (String(s || 'Sans titre').normalize('NFC').replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.+$/, '') || 'Sans titre').slice(0, 90);
   const lines = s => String(s ?? '').replace(/\r/g, '');
   // Un texte libre ne doit pas créer de faux titres dans la note
   const safeText = s => lines(s).split('\n').map(l => /^#{1,6}\s/.test(l) ? '\\' + l : l).join('\n').trim();

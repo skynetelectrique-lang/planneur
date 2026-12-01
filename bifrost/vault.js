@@ -30,7 +30,7 @@
   // Données gardées seulement sur l'appareil (jamais dans le coffre)
   const LOCAL_ONLY = ['timer'];
   // Champs rangés dans leurs propres notes
-  const HANDLED = ['habits', 'logs', 'measures', 'focus', 'journal', 'sessions', 'themes', 'backlog', 'doneTodos', 'programs', 'curProg', 'goals', 'books', 'notes', 'tcc', 'favs', 'pas'];
+  const HANDLED = ['habits', 'logs', 'measures', 'focus', 'journal', 'sessions', 'themes', 'backlog', 'doneTodos', 'programs', 'curProg', 'goals', 'books', 'notes', 'tcc', 'favs', 'pas', 'stProgs', 'stCur', 'stSessions'];
 
   const inv = o => Object.fromEntries(Object.entries(o).map(([a, b]) => [b, a]));
   const pad = n => String(n).padStart(2, '0');
@@ -200,6 +200,7 @@
     Object.keys(D.journal || {}).forEach(k => keys.add(k));
     Object.keys(D.pas || {}).forEach(k => keys.add(k));
     (D.sessions || []).forEach(s => keys.add(s.k));
+    (D.stSessions || []).forEach(s => keys.add(s.k));
     Object.values(D.measures || {}).forEach(m => Object.keys(m || {}).forEach(k => keys.add(k)));
     const byId = Object.fromEntries(habits.map(h => [h.id, h]));
     const names = {}; habits.forEach(h => { names[h.id] = names[h.id] || h.name; });
@@ -244,6 +245,14 @@
           (s.ex || []).forEach(e => { body += `  - ${e.name}${e.reps ? ` : ${e.reps}` : ''}\n`; });
         });
       }
+      const st = (D.stSessions || []).filter(s => s.k === k).sort((a, b) => (a.at || 0) - (b.at || 0));
+      if (st.length) {
+        body += `\n## 🧘 Étirements\n\n`;
+        st.forEach(s => {
+          body += `- ${s.at ? hhmm(s.at) : '--:--'} · ${s.pname || 'Étirements'} · ${s.n}/${s.total} · ${s.dur} min${s.partial ? ' · partielle' : ''}\n`;
+          (s.ex || []).forEach(e => { body += `  - ${e.name}${e.hold ? ` : ${e.hold}` : ''}\n`; });
+        });
+      }
       const done = (D.doneTodos || []).filter(d => d.doneAt === k);
       if (done.length) body += `\n## ✅ Fait\n\n${done.map(d => `- ${d.text}`).join('\n')}\n`;
       put(p, fm, body);
@@ -269,6 +278,14 @@
       const p = uniq('Sport', pr.name);
       const fm = keep(p, { type: 'programme', id: pr.id, couleur: pr.color, actuel: D.curProg === pr.id, données: extra(pr, ['id', 'name', 'color', 'exercises']) });
       put(p, fm, `# ${pr.name}\n\n| Exercice | Séries | Clé | Image |\n|---|---|---|---|\n${(pr.exercises || []).map(e => `| ${cell(e.name)} | ${cell(e.reps)} | ${cell(e.id)} | ${embed(e.id, 60)} |`).join('\n')}\n`);
+    });
+
+    /* --- Étirements (séances guidées) --- */
+    const SLIB = id => (root.Stretch && root.Stretch.byId(id)) || null;
+    (D.stProgs || []).forEach(pr => {
+      const p = uniq('Étirements', pr.name);
+      const fm = keep(p, { type: 'étirements', id: pr.id, couleur: pr.color, actuel: D.stCur === pr.id, données: extra(pr, ['id', 'name', 'color', 'items']) });
+      put(p, fm, `# ${pr.name}\n\n> [!conseil] Modifiable ici ou dans Bifröst\n> Une ligne par étirement, dans l'ordre de la séance. Change la durée (en secondes) ou déplace les lignes ; la clé relie la ligne à son illustration.\n\n| Étirement | Durée (s) | Côtés | Clé |\n|---|---|---|---|\n${(pr.items || []).map(e => { const x = SLIB(e.id); return `| ${cell(x ? x.name : e.id)} | ${e.hold || (x && x.hold) || 30} | ${x && x.sides ? 'les deux' : '–'} | ${cell(e.id)} |`; }).join('\n')}\n`);
     });
 
     /* --- Objectifs --- */
@@ -375,7 +392,7 @@
     /* --- Jours --- */
     const byName = {}; D.habits.forEach(h => { byName[h.name] = byName[h.name] || h; byName[`${h.name} (${h.id})`] = h; byName[h.id] = h; });
     const SKIP = ['type', 'créé', 'avis', 'thème', 'chose du jour', 'chose faite', 'idée du jour', 'pas du jour', 'tags', 'aliases', 'cssclasses'];
-    D.logs = {}; D.measures = {}; D.focus = {}; D.journal = {}; D.sessions = []; D.pas = {};
+    D.logs = {}; D.measures = {}; D.focus = {}; D.journal = {}; D.sessions = []; D.pas = {}; D.stSessions = [];
     const doneByDay = {};
     const progs = {};
     inDir('Jours').forEach(n => {
@@ -419,10 +436,27 @@
           if (e && cur) cur.ex.push({ name: e[1].trim(), reps: (e[2] || '').trim() });
         });
       }
+      const es = findSec(secs, 'étirement');
+      if (es) {
+        let cur = null;
+        lines(es).split('\n').forEach(l => {
+          const m = l.match(/^- (\d\d:\d\d|--:--) · (.+?) · (\d+)\/(\d+) · (\d+) min( · partielle)?\s*$/);
+          if (m) {
+            const [hh, mm] = m[1] === '--:--' ? [12, 0] : m[1].split(':').map(Number);
+            const d = fromKey(k); d.setHours(hh, mm, 0, 0);
+            cur = { id: 'e' + k.replace(/-/g, '') + m[1].replace(/\D/g, '') + D.stSessions.length, k, at: d.getTime(), pid: null, pname: m[2], n: Number(m[3]), total: Number(m[4]), dur: Number(m[5]), partial: !!m[6], ex: [] };
+            D.stSessions.push(cur);
+            return;
+          }
+          const e = l.match(/^\s+- (.+?)(?: : (.+))?$/);
+          if (e && cur) cur.ex.push({ name: e[1].trim(), hold: (e[2] || '').trim() });
+        });
+      }
       const fs = findSec(secs, 'fait');
       if (fs) doneByDay[k] = lines(fs).split('\n').map(l => l.match(/^- (.+)$/)).filter(Boolean).map(m => m[1].trim());
     });
     D.sessions.sort((a, b) => b.at - a.at);
+    D.stSessions.sort((a, b) => b.at - a.at);
 
     /* --- Semaine --- */
     const sem = one('Semaine');
@@ -470,6 +504,21 @@
     });
     D.sessions.forEach(s => { s.pid = progs[s.pname] || (D.programs[0] && D.programs[0].id) || null; });
     if (!D.curProg && D.programs[0]) D.curProg = D.programs[0].id;
+
+    /* --- Étirements : sans note dans le coffre, l'app garde ses séances par défaut --- */
+    const ets = inDir('Étirements');
+    if (ets.length) {
+      const stp = {};
+      D.stProgs = ets.map(n => {
+        const f = n.fm;
+        const pr = { ...unextra(f.données), id: f.id || uid('st'), name: title(n.body, stem(n.p)), color: f.couleur || '#3CCFC0', items: table(n.body).filter(r => r[0] && r[3]).map(r => ({ id: r[3], hold: Math.max(5, Math.min(600, parseInt(r[1], 10) || 30)) })) };
+        if (f.actuel === true) D.stCur = pr.id;
+        stp[pr.name] = pr.id;
+        return pr;
+      });
+      D.stSessions.forEach(s => { s.pid = stp[s.pname] || null; });
+      if (!D.stCur) D.stCur = D.stProgs[0].id;
+    }
 
     /* --- Objectifs --- */
     const HZ_IN = inv(HORIZ);

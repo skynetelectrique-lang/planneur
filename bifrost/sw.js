@@ -1,6 +1,6 @@
 /* Bifröst : fonctionnement hors ligne */
-const V = 'bifrost-v25';
-const LOCAL = ['./', './index.html', './vault.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './fonts/uncial.woff2', './fonts/cinzel.woff2'];
+const V = 'bifrost-v26';
+const LOCAL = ['./', './index.html', './vault.js', './stretch.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './fonts/uncial.woff2', './fonts/cinzel.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(LOCAL)).then(() => self.skipWaiting()));
 });

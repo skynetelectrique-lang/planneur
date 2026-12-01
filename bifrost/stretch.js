@@ -138,12 +138,15 @@ ${mat}
       cues: ['Debout, pieds largeur de hanches.', 'Un bras passe au-dessus de la tête, le buste s\'incline de l\'autre côté.', 'Allonge-toi vers le haut plutôt que vers le bas.'],
       pose: { v: 'front', t: -108, arch: .16, hd: -118, a1: [-118, -158, -165], a2: [100, 100], l1: [86, 90, 10], l2: [94, 90, 170], hl: ['torso', 'a1u'] } },
     // Hanches & fessiers
-    { id: 'fente-basse', name: 'Fente basse', group: 'Hanches', hold: 30, sides: true,
-      cues: ['Un genou au sol, l\'autre pied devant, genou au-dessus de la cheville.', 'Avance le bassin, sans cambrer.', 'Tu sens l\'avant de la hanche arrière s\'étirer.'],
+    { id: 'fente-basse', name: 'Fente basse, bras levé', group: 'Hanches', hold: 30, sides: true,
+      cues: ['Un genou au sol, l\'autre pied devant, genou au-dessus de la cheville.', 'Lève le bras du côté de la jambe arrière, bien haut.', 'Avance le bassin sans cambrer : l\'avant de la hanche et le flanc s\'étirent.'],
       pose: { v: 'side', t: -88, hd: -90, a1: [80, 30], a2: [84, 34], l1: [-4, 92, 0], l2: [118, 178, 180], hl: ['l2t'] } },
     { id: 'papillon', name: 'Papillon', group: 'Hanches', hold: 40,
       cues: ['Assis, plantes de pieds collées.', 'Laisse les genoux descendre vers le sol.', 'Dos long : penche-toi un peu en avant si tu veux plus.'],
       pose: { v: 'front', t: -90, hd: -90, a1: [96, 108, 130], a2: [84, 72, 50], l1: [18, 152, 170], l2: [162, 28, 10], hl: ['l1t', 'l2t'] } },
+    { id: 'appui-large', name: 'Appui avant, jambes écartées', group: 'Hanches', hold: 30,
+      cues: ['Assis, jambes écartées aussi loin que c\'est confortable, orteils vers le plafond.', 'Pose les mains devant toi et avance-les doucement en penchant le buste.', 'Dos long : tu sens l\'intérieur des cuisses s\'étirer.'],
+      pose: { v: 'front', t: -78, hd: -80, a1: [70, 80], a2: [110, 100], l1: [8, 4, -80], l2: [172, 176, -100], hl: ['l1t', 'l2t'] } },
     { id: 'fente-laterale', name: 'Fente latérale', group: 'Hanches', hold: 25, sides: true,
       cues: ['Pieds très écartés.', 'Plie un genou et descends sur le côté, l\'autre jambe reste tendue.', 'Talons au sol, buste fier.'],
       pose: { v: 'front', t: -86, hd: -90, a1: [70, 110], a2: [110, 70], l1: [42, 96, 10], l2: [128, 128, 170], hl: ['l2t'] } },
@@ -157,8 +160,8 @@ ${mat}
     { id: 'ischios-assis', name: 'Ischios assis', group: 'Jambes', hold: 40,
       cues: ['Assis, jambes tendues devant toi.', 'Penche-toi à partir des hanches, dos long.', 'Les mains glissent vers les pieds, sans forcer.'],
       pose: { v: 'side', t: -34, arch: .12, hd: -22, a1: [14, 8, 0], a2: [16, 6, 0], l1: [0, 0, -80], l2: [2, 0, -80], hl: ['l1t', 'l1s'] } },
-    { id: 'flexion-avant', name: 'Ischios debout, talon devant', group: 'Jambes', hold: 30, sides: true,
-      cues: ['Debout, avance un pied : talon au sol, pointe vers le haut.', 'Plie un peu l\'autre genou et penche le buste en avant, dos bien droit.', 'Mains posées sur la cuisse : tu sens l\'arrière de la jambe tendue.'],
+    { id: 'flexion-avant', name: 'Flexion avant vers une jambe', group: 'Jambes', hold: 30, sides: true,
+      cues: ['Debout, pieds très écartés.', 'Penche le buste vers une jambe, les mains attrapent le tibia ou la cheville.', 'Genoux souples, tête relâchée : respire dans l\'arrière des cuisses.'],
       pose: { v: 'side', t: -35, hd: -30, a1: [122, 128, 120], a2: [126, 132, 120], l1: [72, 72, -60], l2: [110, 80, 0], hl: ['l1t', 'l1s'] } },
     { id: 'quadriceps', name: 'Quadriceps debout', group: 'Jambes', hold: 30, sides: true,
       cues: ['Debout, une main contre un mur pour l\'équilibre.', 'Attrape la cheville et rapproche le talon de la fesse.', 'Genoux côte à côte, bassin légèrement en avant.'],
@@ -167,8 +170,8 @@ ${mat}
       cues: ['Mains contre le mur, une jambe en arrière.', 'Talon arrière bien au sol, jambe tendue.', 'Avance le bassin jusqu\'à sentir le mollet.'],
       pose: { v: 'side', t: -62, hd: -60, a1: [-10, -18, -70], a2: [-6, -14, -70], l1: [58, 102, 0], l2: [116, 116, 0], prop: 'wall-r', hl: ['l2s'] } },
     // Complet
-    { id: 'grandissement', name: 'Grandissement', group: 'Complet', hold: 20,
-      cues: ['Debout, bras tendus au-dessus de la tête.', 'Pousse les mains vers le plafond et grandis-toi.', 'Respire large, en gardant les côtes basses.'],
+    { id: 'grandissement', name: 'Grandissement assis', group: 'Épaules', hold: 20,
+      cues: ['Assis en tailleur, dos bien droit.', 'Tends les bras au-dessus de la tête, une main posée sur l\'autre.', 'Pousse vers le plafond, bras derrière les oreilles, côtes basses.'],
       pose: { v: 'front', hd: -90, a1: [-78, -86], a2: [-102, -94], l1: [88, 90, 10], l2: [92, 90, 170], hl: ['torso'] } },
     { id: 'chien-tete-bas', name: 'Chien tête en bas', group: 'Complet', hold: 30,
       cues: ['Depuis quatre pattes, lève les hanches vers le plafond.', 'Pousse le sol avec les mains, dos long.', 'Les talons descendent vers le sol, genoux souples si besoin.'],
@@ -186,9 +189,13 @@ ${mat}
     { id: 'st_soir', name: 'Avant de dormir', color: '#D46FB0', items: [it('genoux-poitrine', 45), it('torsion-allongee', 40), it('figure-4', 30), it('papillon', 45), it('enfant', 60)] },
   ];
 
+  // Vraies illustrations (dossier img/etirements) : elles remplacent la silhouette dessinée
+  const PHOTOS = new Set(['appui-large', 'fente-basse', 'flexion-avant', 'grandissement', 'enfant', 'chat-vache']);
+  const photo = id => PHOTOS.has(id);
   const byId = id => LIB.find(x => x.id === id);
   const cache = {};
   function img(id, mirror) {
+    if (PHOTOS.has(id)) return `img/etirements/${id}.webp`;   // le miroir se fait en CSS
     const k = id + (mirror ? '~' : ''); if (cache[k]) return cache[k];
     const x = byId(id); if (!x) return '';
     return (cache[k] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(figure(x.pose, { mirror })));
@@ -198,5 +205,5 @@ ${mat}
   const holdLabel = e => { const x = byId(e.id), h = e.hold || (x && x.hold) || 30; return x && x.sides ? `${h} s × 2 côtés` : `${h} s`; };
   const progSecs = p => (p.items || []).reduce((a, e) => a + itemSecs(e) + (byId(e.id) && byId(e.id).sides ? 10 : 5), 0);
 
-  root.Stretch = { LIB, GROUPS, PROGS, byId, img, figure, itemSecs, holdLabel, progSecs };
+  root.Stretch = { LIB, GROUPS, PROGS, byId, img, photo, figure, itemSecs, holdLabel, progSecs };
 })(typeof window !== 'undefined' ? window : globalThis);

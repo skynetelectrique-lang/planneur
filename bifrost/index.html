@@ -509,6 +509,7 @@ input[type=range]{width:100%;accent-color:var(--rose)}
 .stnote{margin:2px 0 0;font-size:12.5px;line-height:1.45}
 .runner .stpic,.stpic{position:relative;background:#0D1530;width:min(100%,46vh);align-self:center;flex-shrink:0}
 .stpic img{border-radius:28px}
+.stpic.ph{background:#fff;border-radius:28px}
 .stclock{position:absolute;right:12px;top:12px;width:92px;height:92px}
 .stclock b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:32px;font-weight:600}
 .stside{position:absolute;left:14px;top:14px;color:#0B1224;font-weight:700;font-size:13px;border-radius:999px;padding:6px 12px}
@@ -2032,7 +2033,7 @@ function vStRun() {
   return `<main class="runner strun">
     <div class="between"><button class="icon-btn" data-a="st-quit" aria-label="Quitter la séance">${ic('back', 22, 2)}</button><span class="eyebrow">${esc(P.name)} · ${s.i + 1} / ${P.items.length}</span><button class="icon-btn" data-a="st-sound" aria-label="${D.stSound ? 'Couper le son' : 'Activer le son'}" style="${D.stSound ? '' : 'opacity:.45'}">${ic('headphones', 20, 1.9)}</button></div>
     <div class="bar" style="height:8px"><i id="st-bar" style="width:${(stDone() * 100).toFixed(1)}%;background:${ink}"></i></div>
-    <div class="pic stpic"><img src="${L.img(x.id, s.side === 'gauche')}" alt="${esc(x.name)}${s.side ? ', côté ' + s.side : ''}">
+    <div class="pic stpic${L.photo(x.id) ? ' ph' : ''}"><img src="${L.img(x.id, s.side === 'gauche')}"${L.photo(x.id) && s.side === 'gauche' ? ' style="transform:scaleX(-1)"' : ''} alt="${esc(x.name)}${s.side ? ', côté ' + s.side : ''}">
       <div class="stclock"><svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="40" fill="#0B1224" opacity=".88"/><circle cx="46" cy="46" r="38" fill="none" stroke="#22304B" stroke-width="6"/><circle id="st-arc" cx="46" cy="46" r="38" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="${(Math.min(1, e / dur) * 100).toFixed(2)} 100" transform="rotate(-90 46 46)"/></svg><b id="st-ct" style="color:${prep ? 'var(--ink)' : ink}">${rem}</b></div>
       ${s.side ? `<span class="stside" style="background:${ink}">Côté ${s.side}</span>` : ''}</div>
     <div style="text-align:center;display:flex;flex-direction:column;gap:6px"><h1 style="font-size:30px">${esc(x.name)}</h1><span style="font-size:17px;color:${col};font-weight:700">${what}</span></div>

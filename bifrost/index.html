@@ -2331,36 +2331,62 @@ const SK = { token: 'bifrost.token', state: 'bifrost.sync' };
 const SY = { on: true, user: null, timer: 0, busy: false, last: 0, err: '', pulling: false, ready: false, head: null, remote: {}, norm: {}, meta: {}, again: false };
 (function () {
   try { const t = localStorage.getItem(SK.token); if (t) SY.user = { token: t }; } catch (e) { }
-  try { const s = JSON.parse(localStorage.getItem(SK.state) || 'null'); if (s) Object.assign(SY, { head: s.head, tree: s.tree || null, remote: s.remote || {}, norm: s.norm || {}, meta: s.meta || {}, last: s.last || 0 }); } catch (e) { }
+  try { const s = JSON.parse(localStorage.getItem(SK.state) || 'null'); if (s) Object.assign(SY, { head: s.head, tree: s.tree || null, oids: s.oids || {}, remote: s.remote || {}, norm: s.norm || {}, meta: s.meta || {}, last: s.last || 0 }); } catch (e) { }
 })();
-function saveSyncState() { try { localStorage.setItem(SK.state, JSON.stringify({ head: SY.head, tree: SY.tree, remote: SY.remote, norm: SY.norm, meta: SY.meta, last: SY.last })); } catch (e) { } }
+function saveSyncState() { try { localStorage.setItem(SK.state, JSON.stringify({ head: SY.head, tree: SY.tree, oids: SY.oids, remote: SY.remote, norm: SY.norm, meta: SY.meta, last: SY.last })); } catch (e) { } }
 function markDirty() { D._mod = Date.now(); D._dirty = true; syncDot(); if (SY.user) { clearTimeout(SY.timer); SY.timer = setTimeout(syncPush, 2500); } }
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { } }
 
+/* GitHub a parfois des ratés (« Something went wrong », 502…) : une lecture est retentée en silence */
+const transient = e => !e.auth && (e.net || e.status >= 500 || /something went wrong|timeout|timed out|try again|loading/i.test(e.message || ''));
 async function gql(query, variables) {
-  const r = await fetch('https://api.github.com/graphql', { method: 'POST', headers: { Authorization: `bearer ${SY.user.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) });
+  const mutation = /^\s*mutation/.test(query);
+  for (let n = 0; ; n++) {
+    try { return await gqlOnce(query, variables); }
+    catch (e) {
+      if (mutation || n >= 3 || !transient(e) || !navigator.onLine) throw e;
+      await new Promise(r => setTimeout(r, [600, 1500, 3500][n]));
+    }
+  }
+}
+async function gqlOnce(query, variables) {
+  let r;
+  try { r = await fetch('https://api.github.com/graphql', { method: 'POST', headers: { Authorization: `bearer ${SY.user.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) }); }
+  catch (e) { const x = new Error('réseau'); x.net = true; throw x; }
   if (r.status === 401) { const e = new Error('Clé refusée par GitHub'); e.auth = true; throw e; }
   const j = await r.json().catch(() => ({}));
-  if (j.errors && j.errors.length) { const e = new Error(j.errors[0].message || 'Erreur GitHub'); e.gh = j.errors[0]; throw e; }
-  if (!r.ok) throw new Error('GitHub indisponible (' + r.status + ')');
+  if (j.errors && j.errors.length) { const e = new Error(j.errors[0].message || 'Erreur GitHub'); e.gh = j.errors[0]; e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error('GitHub indisponible (' + r.status + ')'); e.status = r.status; throw e; }
   return j.data;
 }
 const B64 = s => { const b = new TextEncoder().encode(s); let x = ''; for (let i = 0; i < b.length; i += 0x8000) x += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(x); };
-
-/* Lit tout le dossier 05 Bifröst (deux niveaux de sous-dossiers) en une seule requête */
+/* Lit le dossier 05 Bifröst en deux temps, pour ménager GitHub :
+   1) la liste des notes avec leur empreinte (légère), 2) le texte des seules notes qui ont changé */
 async function fetchVault() {
-  const lvl = inner => `entries { name type object { ... on Blob { text } ${inner ? `... on Tree { ${inner} }` : ''} } }`;
+  const lvl = inner => `entries { name type oid ${inner ? `object { ... on Tree { ${inner} } }` : ''} }`;
   const q = `query($o:String!,$r:String!,$e:String!,$b:String!){ repository(owner:$o,name:$r){ ref(qualifiedName:$b){ target{ oid } } object(expression:$e){ oid ... on Tree { ${lvl(lvl(lvl('')))} } } } }`;
   const d = await gql(q, { o: GH.owner, r: GH.repo, e: `${GH.branch}:${Vault.BASE}`, b: `refs/heads/${GH.branch}` });
   const repo = d.repository; if (!repo || !repo.ref) throw new Error('Dépôt La Serre introuvable');
-  const files = {};
+  const oids = {};
   const walk = (entries, dir) => (entries || []).forEach(en => {
     const p = `${dir}/${en.name}`.normalize('NFC');
-    if (en.type === 'blob' && en.name.endsWith('.md') && en.object && typeof en.object.text === 'string') files[p] = en.object.text.replace(/\r/g, '');
+    if (en.type === 'blob' && en.name.endsWith('.md')) oids[p] = en.oid;
     else if (en.type === 'tree' && en.object && en.object.entries) walk(en.object.entries, p);
   });
   walk(repo.object ? repo.object.entries : [], Vault.BASE);
+  const known = SY.oids || {}, files = {}, need = [];
+  for (const [p, oid] of Object.entries(oids)) {
+    if (known[p] === oid && typeof SY.remote[p] === 'string') files[p] = SY.remote[p];
+    else need.push(p);
+  }
+  for (let i = 0; i < need.length; i += 25) {
+    const part = need.slice(i, i + 25);
+    const bq = `query($o:String!,$r:String!){ repository(owner:$o,name:$r){ ${part.map((p, k) => `f${k}: object(oid:"${oids[p]}"){ ... on Blob { text } }`).join(' ')} } }`;
+    const bd = await gql(bq, { o: GH.owner, r: GH.repo });
+    part.forEach((p, k) => { const o = bd.repository[`f${k}`]; if (o && typeof o.text === 'string') files[p] = o.text.replace(/\r/g, ''); });
+  }
   SY.nextTree = repo.object ? repo.object.oid : null;
+  SY.nextOids = oids;
   return { head: repo.ref.target.oid, files };
 }
 async function commitFiles(additions, deletions, headline) {
@@ -2449,7 +2475,7 @@ async function syncPull() {
   try {
     const { head, files: remote } = await fetchVault();
     const first = !SY.head || !Object.keys(remote).length;
-    if (head === SY.head) { SY.tree = SY.nextTree; SY.last = Date.now(); SY.err = ''; saveSyncState(); if (D._dirty) { SY.pulling = false; await syncPush(); } return; }
+    if (head === SY.head) { SY.tree = SY.nextTree; SY.oids = SY.nextOids; SY.last = Date.now(); SY.err = ''; saveSyncState(); if (D._dirty) { SY.pulling = false; await syncPush(); } return; }
     SY.tree = SY.nextTree;
     const local = localFiles(), merged = {}, conflicts = [];
     // La Serre remise au format de Bifröst, pour comparer ligne à ligne avec ce que l'app a en tête
@@ -2472,8 +2498,8 @@ async function syncPull() {
       else v = merge3(SY.norm[p], local[p], p in remote ? theirs[p] : undefined);
       if (v !== undefined) merged[p] = v;
     }
-    if (first && !Object.keys(remote).length) { SY.freshVault = true; SY.head = head; SY.remote = {}; SY.norm = {}; D._dirty = true; saveSyncState(); SY.pulling = false; await syncPush(); return; }
-    adopt(merged, head, remote);
+    if (first && !Object.keys(remote).length) { SY.freshVault = true; SY.head = head; SY.oids = {}; SY.remote = {}; SY.norm = {}; D._dirty = true; saveSyncState(); SY.pulling = false; await syncPush(); return; }
+    adopt(merged, head, remote); SY.oids = SY.nextOids;
     const now = localFiles(), pending = Object.keys(now).some(p => now[p] !== SY.norm[p]);
     D._dirty = pending; saveLocal(); saveSyncState();
     if (conflicts.length) toast(`Modifié dans Obsidian entre-temps : ${conflicts.slice(0, 2).join(', ')}`);
@@ -2486,7 +2512,9 @@ async function syncPull() {
 }
 function syncFail(e) {
   if (e && e.auth) { SY.err = 'Clé GitHub refusée : reconnecte-toi'; return; }
-  SY.err = navigator.onLine ? (e && e.message ? `La Serre injoignable : ${e.message}` : 'Synchronisation impossible pour le moment') : 'Hors ligne, en attente';
+  SY.err = !navigator.onLine ? 'Hors ligne, en attente' : (e && transient(e)) ? 'GitHub a un raté, je réessaie tout seul' : (e && e.message ? `La Serre injoignable : ${e.message}` : 'Synchronisation impossible pour le moment');
+  // nouvel essai automatique, sans attendre qu'on touche à quoi que ce soit
+  clearTimeout(SY.retryT); SY.retryT = setTimeout(() => { if (SY.err && !SY.err.startsWith('Clé')) syncPull(); }, 15000);
 }
 async function syncPush(force) {
   if (!SY.user) return;
@@ -2523,7 +2551,8 @@ async function syncPush(force) {
       oid = await commitFiles(Object.fromEntries(Object.entries(add).filter(([p]) => mine(p))), [], headline);
     }
     SY.head = oid; SY.tree = null;
-    for (const [p, t] of Object.entries(add)) { SY.remote[p] = t; SY.norm[p] = t; }
+    SY.oids = SY.oids || {};
+    for (const [p, t] of Object.entries(add)) { SY.remote[p] = t; SY.norm[p] = t; delete SY.oids[p]; }
     for (const p of del) { delete SY.remote[p]; delete SY.norm[p]; }
     const r = Vault.parse(local); SY.meta = { prevFm: r.prevFm, created: r.created, dayKeys: r.dayKeys };
     if ((D._mod || 0) <= mod) D._dirty = false;

@@ -1,4 +1,5 @@
-# Planneur
+# Bifröst
 
-Planneur personnel : routines, to-do (matrice d'Eisenhower), notes et journal, sport, et un onglet TCC (programme de Safren adapté : devoir de la semaine, journal des séances, ma boucle, questionnaire ASRS).
-App web installable (PWA), données synchronisées avec Supabase.
+Planneur personnel de Kévin, branché sur son coffre Obsidian « La Serre ». L'app se trouve dans le dossier `bifrost/`.
+
+L'ancien planneur (synchronisé avec Supabase) a été retiré le 3 décembre 2026 : la racine du site redirige maintenant vers Bifröst.

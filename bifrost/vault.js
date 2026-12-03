@@ -130,7 +130,7 @@
   // Images rangées dans 30 Remise/Images (sport-<clé>.webp, livre-*.webp)
   let IMG = new Set();
   const imgFile = k => /^livre-/.test(k) ? `${k}.webp` : `sport-${k}.webp`;
-  const embed = (k, w) => k && IMG.has(k) ? `![[${imgFile(k)}\\|${w}]]` : '';
+  const embed = (k, w) => k && (IMG.has(k) || /^livre-/.test(k)) ? `![[${imgFile(k)}\\|${w}]]` : '';
   const unembed = c => { const m = String(c || '').match(/!\[\[(?:sport-)?([^\]|\\]+?)\.webp/); return m ? m[1] : String(c || '').trim(); };
 
   /* ========================================================

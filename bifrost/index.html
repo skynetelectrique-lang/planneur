@@ -922,7 +922,9 @@ function vToday() {
   </main>`}`;
 }
 function bookCover(b, w = 58, h = 80) {
-  if (b.img && IMAGES[b.img]) return `<img src="${IMAGES[b.img]}" alt="" style="width:${w}px;height:${h}px;object-fit:cover;object-position:left top;border-radius:8px;flex-shrink:0">`;
+  // couverture embarquée, sinon la vraie, lue dans 30 Remise/Images de La Serre
+  const src = b.img && (IMAGES[b.img] || (/^livre-/.test(b.img) ? cover(`${b.img}.webp`) : ''));
+  if (src) return `<img src="${src}" alt="" style="width:${w}px;height:${h}px;object-fit:cover;object-position:left top;border-radius:8px;flex-shrink:0">`;
   return `<span style="width:${w}px;height:${h}px;border-radius:8px;background:#303444;color:var(--plum);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:24px;flex-shrink:0">${esc(b.title.charAt(0))}</span>`;
 }
 
@@ -2770,7 +2772,11 @@ function cover(file) {
           if (r.ok) { blob = await r.blob(); try { const c = await caches.open('bifrost-img'); await c.put(req, new Response(blob)); } catch (e) { } }
         } catch (e) { }
       }
-      if (blob) { KIO.img[file] = URL.createObjectURL(blob); if (S.view === 'serre' && !S.sheet) render(); }
+      if (blob) {
+        KIO.img[file] = URL.createObjectURL(blob);
+        if (!S.sheet) { if (S.view === 'serre' || S.view === 'today') render(); }
+        else if (S.sheet.type === 'books' && !document.getElementById('sheet')?.contains(document.activeElement)) renderSheet();
+      }
     })();
   }
   return '';

@@ -822,7 +822,7 @@ function renderSheet() {
   let el = document.getElementById('sheet');
   if (!S.sheet) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'sheet'; document.body.appendChild(el); }
-  const fn = { add: shAdd, one: shOne, habit: shHabit, theme: shTheme, books: shBooks, ex: shEx, settings: shSettings, hlog: shHlog, amb: shAmbSave, ambedit: shAmbEdit, todo: shTodo, lib: shLib, journal: shJournal, jhist: shJhist, prog: shProg, sess: shSess, stitem: shStItem, stlib: shStLib, stprog: shStProg, stsess: shStSess, note: shNote, reader: shReader, paste: shPaste, goal: shGoal, tcchw: shTccHw, tcclog: shTccLog, tccrules: shTccRules, tccloop: shTccLoop }[S.sheet.type];
+  const fn = { add: shAdd, one: shOne, habit: shHabit, theme: shTheme, books: shBooks, ex: shEx, settings: shSettings, hlog: shHlog, amb: shAmbSave, ambedit: shAmbEdit, todo: shTodo, lib: shLib, journal: shJournal, jhist: shJhist, prog: shProg, sess: shSess, stitem: shStItem, stlib: shStLib, stprog: shStProg, stsess: shStSess, note: shNote, reader: shReader, goal: shGoal, tcchw: shTccHw, tcclog: shTccLog, tccrules: shTccRules, tccloop: shTccLoop }[S.sheet.type];
   el.innerHTML = `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${fn()}</div></div>`;
   const auto = el.querySelector('[data-autofocus]');
   if (auto && !S.sheet._focused) { S.sheet._focused = true; setTimeout(() => auto.focus(), 60); }
@@ -1149,7 +1149,6 @@ function shSettings() {
     <span class="lab" style="margin-top:8px">Tes données</span>
     <button class="btn-soft" data-a="export">Exporter (fichier JSON)</button>
     <button class="btn-soft" data-a="copy">Copier mes données</button>
-    <button class="btn-soft" data-a="paste">Importer l'ancien planneur</button>
     <label class="btn-soft" style="display:flex;align-items:center;justify-content:center">Importer un fichier<input type="file" accept="application/json" id="importfile" style="display:none"></label>
     <button class="btn-danger" data-a="reset">${S.sheet.confirm ? 'Confirmer : tout effacer' : 'Tout réinitialiser'}</button>`;
 }
@@ -2499,12 +2498,6 @@ function vLogin() {
     <button class="btn-main" data-a="login-go" ${L.busy ? 'disabled style="opacity:.6"' : ''}>${L.busy ? 'Traversée du pont…' : 'Traverser le pont'}</button>
   </main>`;
 }
-function shPaste() {
-  return `<h2 style="font-size:22px">Importer l'ancien planneur</h2>
-    <p class="muted" style="margin:0;font-size:14px">Dans l'ancien planneur : Réglages → « Copier mes données ». Colle le texte ici. Les routines, tâches et réglages de l'ancien planneur remplacent ceux de Bifröst ; les jours déjà notés dans Bifröst sont gardés.</p>
-    <textarea class="input" id="pastetxt" style="min-height:160px" data-autofocus></textarea>
-    <button class="btn-main" data-a="paste-go">Importer</button>`;
-}
 const SYNC_ACTIONS = {
   'login-go': async () => {
     const L = S.login, tok = (input('lgtoken') || '').trim();
@@ -2519,8 +2512,6 @@ const SYNC_ACTIONS = {
       SY.head = null; SY.remote = {}; SY.norm = {}; SY.meta = {};
       render(); toast('Pont ouvert vers La Serre');
       await syncPull();
-      // L'import n'est proposé que si La Serre n'a encore aucune routine de Bifröst
-      if (SY.freshVault) openSheet({ type: 'paste' });
     } catch (e) {
       SY.user = null; L.busy = false;
       L.err = e.auth ? 'Clé refusée par GitHub.' : /Could not resolve|NOT_FOUND|voit pas/i.test(e.message) ? 'Cette clé n\'a pas accès au dépôt la-serre.' : !navigator.onLine ? 'Pas de connexion internet.' : e.message;
@@ -2529,21 +2520,6 @@ const SYNC_ACTIONS = {
   },
   logout: async () => { await syncPush(); try { localStorage.removeItem(SK.token); localStorage.removeItem(SK.state); localStorage.removeItem(KEY); } catch (e) { } SY.user = null; SY.head = null; SY.remote = {}; SY.norm = {}; SY.meta = {}; closeSheet(); D = defaults(); D.since = todayKey(); S.view = 'login'; render(); },
   'sync-now': () => { SY.err = ''; SY.retry = 0; syncPull(); },
-  paste: () => openSheet({ type: 'paste' }),
-  'paste-go': () => {
-    try {
-      const d = JSON.parse(input('pastetxt') || ''); if (!d.habits || !d.themes) throw new Error();
-      for (const k of Object.keys(d)) if (k.startsWith('_')) delete d[k];
-      // On garde ce qui a déjà été fait dans Bifröst : les jours se fusionnent au lieu d'être écrasés
-      const cur = D, mergeObj = (a, b) => { const o = { ...(a || {}) }; for (const [k, v] of Object.entries(b || {})) o[k] = { ...(o[k] || {}), ...v }; return o; };
-      d.logs = mergeObj(d.logs, cur.logs); d.measures = mergeObj(d.measures, cur.measures);
-      d.journal = { ...(d.journal || {}), ...(cur.journal || {}) }; d.focus = { ...(d.focus || {}), ...(cur.focus || {}) };
-      const seen = new Set((d.sessions || []).map(x => x.k + '|' + x.pname + '|' + x.dur));
-      d.sessions = [...(d.sessions || []), ...(cur.sessions || []).filter(x => !seen.has(x.k + '|' + x.pname + '|' + x.dur))].sort((a, b) => b.at - a.at);
-      if (cur.favs) d.favs = cur.favs;
-      D = d; load.fill(); save(); closeSheet(); S.medit = initMedit(); render(); toast('Import en cours vers La Serre…');
-    } catch (e) { toast('Texte illisible'); }
-  },
 };
 
 /* ============ Onglet La Serre ============ */

@@ -65,6 +65,11 @@ h1,h2,h3{margin:0;font-family:var(--serif);font-weight:600}
 
 /* header */
 .today-head{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.daynav{display:flex;align-items:center;gap:6px}
+.daynav button{width:34px;height:34px;border-radius:50%;border:0;background:var(--card);color:var(--teal);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.daynav button:disabled{opacity:.3}
+.pastbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:18px;background:#303444;color:var(--plum);font-size:14px}
+.pastbar .link{min-height:32px;color:var(--plum)}
 .theme-name{display:flex;align-items:center;gap:10px}
 .dayring{position:relative;width:88px;height:88px;flex-shrink:0;border:0;background:none;padding:0}
 .dayring .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -711,6 +716,10 @@ function fromKey(k) { const [y, m, d] = k.split('-').map(Number); return new Dat
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function wd(d) { return (d.getDay() + 6) % 7; }
 function todayKey() { return dkey(logicalNow()); }
+// jour affiché dans l'onglet Aujourd'hui (0 = aujourd'hui, -1 = hier…) : on peut revenir cocher les jours passés
+function viewKey() { return dkey(addDays(logicalNow(), S.dayOff || 0)); }
+const DAYBACK = 60;
+function minOff() { let n = -DAYBACK; if (D.since) { const d = Math.round((fromKey(todayKey()) - fromKey(D.since)) / 864e5); n = Math.max(n, -d); } return Math.min(0, n); }
 function weekStart(d) { return addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -wd(d)); }
 
 /* ---------- habitudes ---------- */
@@ -728,12 +737,12 @@ function periodKeys(h, d) {
 }
 function periodCount(h, d) { return periodKeys(h, d).filter(k => done(k, h)).length; }
 function scheduledOn(h, d) { return h.freq === 'days' && h.days.includes(wd(d)); }
-function itemsFor(k) {
+function itemsFor(k, edit) {
   const d = fromKey(k), isToday = k === todayKey();
   if (D.since && k < D.since) return [];
   return active().filter(h => {
     if (h.freq === 'days') return scheduledOn(h, d);
-    if (!isToday) return false;
+    if (!isToday && !edit) return false;
     if (done(k, h)) return true;
     if (h.freq === 'monthly' && d.getDate() < 25) return false;
     return periodCount(h, d) < (h.times || 1);
@@ -774,7 +783,7 @@ function valLabel(k, h) {
 }
 
 /* ---------- état d'interface ---------- */
-const S = { ttab: 'week', asrs: null, mtab: 'breath', jtab: 'todo', libGroup: null, todo: { q: null, showDone: false }, view: 'today', sheet: null, routFilter: 'all', rsort: false, run: null, showAllBacklog: false, toast: null };
+const S = { dayOff: 0, ttab: 'week', asrs: null, mtab: 'breath', jtab: 'todo', libGroup: null, todo: { q: null, showDone: false }, view: 'today', sheet: null, routFilter: 'all', rsort: false, run: null, showAllBacklog: false, toast: null };
 let lastDayFull = false;
 
 /* ---------- rendu ---------- */
@@ -827,11 +836,13 @@ function vNav() {
 
 /* --- Aujourd'hui --- */
 function vToday() {
-  const now = logicalNow(), k = dkey(now), th = D.themes[wd(now)];
-  const dp = dayProgress(k), full = dp.total > 0 && dp.done === dp.total;
+  const off = Math.max(minOff(), Math.min(0, S.dayOff || 0)), past = off < 0;
+  const now = addDays(logicalNow(), off), k = dkey(now), th = D.themes[wd(now)];
+  const items = itemsFor(k, true);
+  const dp = past ? (() => { const n = items.filter(h => done(k, h)).length; return { pct: items.length ? items.reduce((a, h) => a + prog(k, h), 0) / items.length : 0, done: n, total: items.length }; })() : dayProgress(k);
+  const full = dp.total > 0 && dp.done === dp.total;
   const f = D.focus[k];
   const tk = dkey(addDays(now, 1)), tf = D.focus[tk];
-  const items = itemsFor(k);
   const reading = D.books.find(b => b.status === 'reading');
   const sb = sortedBacklog(), bl = S.showAllBacklog ? sb : sb.slice(0, 3);
 
@@ -869,7 +880,9 @@ function vToday() {
   return `<main class="screen">
     <header class="today-head">
       <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
-        <span class="eyebrow">${WDN[wd(now)]} ${now.getDate()} ${MONTHS[now.getMonth()]}</span>
+        <div class="daynav"><button data-a="day-step" data-n="-1" aria-label="Jour précédent" ${off <= minOff() ? 'disabled' : ''}>${ic('back', 16, 2.4)}</button>
+          <span class="eyebrow">${off === -1 ? 'Hier · ' : ''}${WDN[wd(now)]} ${now.getDate()} ${MONTHS[now.getMonth()]}</span>
+          ${past ? `<button data-a="day-step" data-n="1" aria-label="Jour suivant">${ic('next', 16, 2.4)}</button>` : ''}</div>
         <button data-a="theme" data-i="${wd(now)}" style="border:0;background:none;padding:0;text-align:left" aria-label="Modifier le thème du jour">
           <div class="theme-name"><h1 class="h-title">${esc(th.name)}</h1>${ic('leaf', 26, 1.8, th.color)}</div></button>
         ${th.note ? `<span class="muted" style="font-size:14px">${esc(th.note)}</span>` : ''}
@@ -878,13 +891,13 @@ function vToday() {
         <div class="lbl"><span class="big">${dp.done}/${dp.total}</span><span class="small">routines</span></div></div>
     </header>
     <div class="seg" role="tablist"><button role="tab" aria-selected="true" class="on">Jour</button><button role="tab" aria-selected="false" data-a="nav" data-v="week">Semaine</button></div>
-    ${oneCard}
-    ${pasCard()}
+    ${past ? `<div class="pastbar"><span>Tu remplis ${off === -1 ? 'la journée d\'hier' : `le ${WDN[wd(now)].toLowerCase()} ${now.getDate()}`}</span><button class="link" data-a="day-today">Revenir à aujourd'hui</button></div>` : `${oneCard}
+    ${pasCard()}`}
     <section style="display:flex;flex-direction:column;gap:14px">
-      <div class="between"><h2 class="h-sec">Routines du jour</h2><button class="link" data-a="nav" data-v="routines">Tout voir</button></div>
-      <div class="hgrid">${tiles}<button class="htile add" data-a="hnew">${ic('plus', 26)}Ajouter</button></div>
+      <div class="between"><h2 class="h-sec">${past ? 'Routines de ce jour' : 'Routines du jour'}</h2><button class="link" data-a="nav" data-v="routines">Tout voir</button></div>
+      <div class="hgrid">${tiles || ''}${past ? (tiles ? '' : '<p class="muted" style="grid-column:1/-1;margin:0">Aucune routine prévue ce jour-là.</p>') : `<button class="htile add" data-a="hnew">${ic('plus', 26)}Ajouter</button>`}</div>
     </section>
-    ${book}
+    ${past ? vJournalCard(k) + '</main>' : ''}${past ? '' : `${book}
     <section style="display:flex;flex-direction:column;gap:12px">
       <div><h2 class="h-sec">Envie d'en faire plus ?</h2><span class="muted" style="font-size:14px">Les priorités de ta to-do d'abord, sans obligation.</span></div>
       ${D.backlog.length ? `<div class="list">${bl.map(b => `<div class="li"><span>${qDot(b)}${esc(b.text)}</span>
@@ -900,7 +913,7 @@ function vToday() {
              <span class="muted" style="font-size:13px">Pense à poser l'alarme avec ce geste comme titre.</span>`
            : `<button class="btn-soft" data-a="one-open" data-k="${tk}">Choisir ma chose de demain</button>`}
     </section>
-  </main>`;
+  </main>`}`;
 }
 function bookCover(b, w = 58, h = 80) {
   if (b.img && IMAGES[b.img]) return `<img src="${IMAGES[b.img]}" alt="" style="width:${w}px;height:${h}px;object-fit:cover;object-position:left top;border-radius:8px;flex-shrink:0">`;
@@ -918,7 +931,8 @@ function vWeek() {
     <div class="seg" role="tablist"><button role="tab" aria-selected="false" data-a="nav" data-v="today">Jour</button><button role="tab" aria-selected="true" class="on">Semaine</button></div>
     <div class="card strip">${days.map((d, i) => {
       const k = dkey(d), dp = dayProgress(k), isT = k === tk, fut = k > tk;
-      return `<div class="d ${isT ? 'today' : ''}"><span>${WD[i]}</span>${ring(38, 15, 5, fut ? 0 : dp.pct, D.themes[i].color, '#22304B', `${WDN[i]} ${Math.round(dp.pct * 100)} %`)}<span>${d.getDate()}</span></div>`;
+      const off = Math.round((d - fromKey(tk)) / 864e5), can = !fut && off >= minOff();
+      return `<${can ? `button data-a="day-go" data-n="${off}" aria-label="Ouvrir ${WDN[i]} ${d.getDate()}"` : 'div'} class="d ${isT ? 'today' : ''}"><span>${WD[i]}</span>${ring(38, 15, 5, fut ? 0 : dp.pct, D.themes[i].color, '#22304B', `${WDN[i]} ${Math.round(dp.pct * 100)} %`)}<span>${d.getDate()}</span></${can ? 'button' : 'div'}>`;
     }).join('')}</div>
     ${daily.length ? `<span class="muted" style="font-size:13px;margin-top:-8px">Chaque jour : ${esc(daily.join(' · '))}</span>` : ''}
     <div style="display:flex;flex-direction:column;gap:10px">${days.map((d, i) => {
@@ -1078,14 +1092,14 @@ function shOne() {
     ${cur ? `<button class="btn-danger" data-a="one-clear">Retirer et remettre dans la to-do</button>` : ''}`;
 }
 function shHlog() {
-  const h = hById(S.sheet.id), k = todayKey(), v = val(k, h);
+  const h = hById(S.sheet.id), k = S.sheet.k || todayKey(), v = val(k, h), past = k !== todayKey(), dd = fromKey(k);
   const ctl = h.type === 'measure' ? measureBlock(h) : h.type === 'check'
     ? `<button class="btn-main" data-a="hl-set" data-n="${done(k, h) ? 0 : 1}">${done(k, h) ? 'Marquer comme non fait' : 'Marquer comme fait'}</button>`
     : `<div class="between"><span class="lab">${h.type === 'time' ? 'Minutes faites' : 'Compteur'}</span><div class="stepper"><button data-a="hl-step" data-n="${h.type === 'time' ? -5 : -1}" aria-label="Moins">−</button><b>${Math.floor(v)}</b><button data-a="hl-step" data-n="${h.type === 'time' ? 5 : 1}" aria-label="Plus">+</button></div></div>
-       ${h.type === 'time' ? `<button class="btn-main" data-a="focus-open" data-id="${h.id}">${ic('play', 18, 2)} Lancer le minuteur</button>` : ''}
+       ${h.type === 'time' && !past ? `<button class="btn-main" data-a="focus-open" data-id="${h.id}">${ic('play', 18, 2)} Lancer le minuteur</button>` : ''}
        <button class="btn-soft" data-a="hl-set" data-n="${h.target}">Marquer comme fait</button>`;
   return `<div class="row"><span class="rrow" style="padding:0;width:auto;background:none"><span class="ico" style="width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:${TINT[h.color]}">${ic(h.icon, 22, 1.8, INK[h.color])}</span></span>
-      <div style="display:flex;flex-direction:column"><h2 style="font-size:22px">${esc(h.name)}</h2><span class="muted" style="font-size:13px">${esc(freqLabel(h))} · série ${streak(h)}</span></div></div>
+      <div style="display:flex;flex-direction:column"><h2 style="font-size:22px">${esc(h.name)}</h2><span class="muted" style="font-size:13px">${past ? `${WDN[wd(dd)]} ${dd.getDate()} ${MONTHS[dd.getMonth()]}` : `${esc(freqLabel(h))} · série ${streak(h)}`}</span></div></div>
     ${ctl}
     <button class="link" data-a="hedit" data-id="${h.id}" style="align-self:center">Modifier la routine</button>`;
 }
@@ -1682,7 +1696,7 @@ function mChart(h) {
   </svg>`;
 }
 function measureBlock(h) {
-  const k = todayKey(), cur = (D.measures[h.id] || {})[k], unit = h.unit || '';
+  const k = S.sheet.k || todayKey(), cur = (D.measures[h.id] || {})[k], unit = h.unit || '';
   const all = mHist(h), last = mLast(h), first = all[0];
   const prev = all.filter(x => x.k < k).pop();
   const rch = (v, l) => `<button class="chip ${(S.sheet.range || 90) === v ? 'on' : ''}" data-a="ms-range" data-v="${v}">${l}</button>`;
@@ -1734,14 +1748,14 @@ const EXTRA_ACTIONS = {
   },
   'lib-save': () => { const e = PX().find(y => y.id === S.sheet.id); if (e) e.reps = (input('libreps') || '').trim() || e.reps; save(); closeSheet(); render(); },
   'ms-save': () => {
-    const h = hById(S.sheet.id), raw = (input('msval') || '').replace(',', '.').trim(), v = parseFloat(raw), k = todayKey();
+    const h = hById(S.sheet.id), raw = (input('msval') || '').replace(',', '.').trim(), v = parseFloat(raw), k = S.sheet.k || todayKey();
     if (!raw || isNaN(v)) { toast('Entre un nombre, ex. 78,4'); return; }
     D.measures[h.id] = D.measures[h.id] || {}; D.measures[h.id][k] = v; setVal(k, h, 1);
     save(); render(); renderSheet(); toast(`${h.name} : ${fmtNum(v)} ${h.unit || ''}`); checkCelebrate();
   },
   'ms-del': el => {
     const h = hById(S.sheet.id), k = el.dataset.k; if (!D.measures[h.id]) return;
-    delete D.measures[h.id][k]; if (k === todayKey()) setVal(k, h, 0); save(); render(); renderSheet();
+    delete D.measures[h.id][k]; setVal(k, h, 0); save(); render(); renderSheet();
   },
   'ms-range': el => { S.sheet.range = el.dataset.v === 'all' ? 'all' : Number(el.dataset.v); renderSheet(); },
   'ms-all': () => { S.sheet.allHist = true; renderSheet(); },
@@ -3374,22 +3388,26 @@ const TCC_ACTIONS = {
 };
 
 const A = {
-  nav: el => { S.view = el.dataset.v; S.rsort = false; render(); },
+  nav: el => { S.view = el.dataset.v; S.rsort = false; S.dayOff = 0; render(); },
+  'day-step': el => { S.dayOff = Math.max(minOff(), Math.min(0, (S.dayOff || 0) + Number(el.dataset.n))); render(); },
+  'day-go': el => { S.dayOff = Math.max(minOff(), Math.min(0, Number(el.dataset.n))); S.view = 'today'; render(); window.scrollTo(0, 0); },
+  'day-today': () => { S.dayOff = 0; render(); },
   rsort: () => { S.rsort = !S.rsort; window.scrollTo(0, 0); render(); },
   fab: () => openSheet({ type: 'add' }),
   scrim: (el, ev) => { if (ev.target === el) closeSheet(); },
   ring: el => {
-    const h = hById(el.dataset.id), k = todayKey();
+    const h = hById(el.dataset.id), k = viewKey();
     if (h.type === 'measure') { A.hlog(el); return; }
     if (h.type === 'check') setVal(k, h, done(k, h) ? 0 : 1);
     else if (h.type === 'count') setVal(k, h, done(k, h) ? 0 : val(k, h) + 1);
+    else if (k !== todayKey()) { A.hlog(el); return; }
     else { A['focus-open'](el); return; }
     save(); render(); checkCelebrate();
     const t = document.getElementById('t_' + h.id); if (t) t.querySelector('.ringbtn').classList.add('pop');
   },
-  hlog: el => openSheet({ type: 'hlog', id: el.dataset.id }),
-  'hl-step': el => { const h = hById(S.sheet.id), k = todayKey(); setVal(k, h, Math.max(0, val(k, h) + Number(el.dataset.n))); save(); render(); checkCelebrate(); },
-  'hl-set': el => { const h = hById(S.sheet.id); setVal(todayKey(), h, Number(el.dataset.n)); save(); closeSheet(); render(); checkCelebrate(); },
+  hlog: el => openSheet({ type: 'hlog', id: el.dataset.id, k: viewKey() }),
+  'hl-step': el => { const h = hById(S.sheet.id), k = S.sheet.k || todayKey(); setVal(k, h, Math.max(0, val(k, h) + Number(el.dataset.n))); save(); render(); checkCelebrate(); },
+  'hl-set': el => { const h = hById(S.sheet.id); setVal(S.sheet.k || todayKey(), h, Number(el.dataset.n)); save(); closeSheet(); render(); checkCelebrate(); },
   hnew: () => openSheet({ type: 'habit', isNew: true, draft: { id: 'h_' + uid(), name: '', icon: 'star', color: '#5FE0A6', type: 'check', target: 1, freq: 'days', days: [0, 1, 2, 3, 4, 5, 6], times: 1, cue: '', archived: false } }),
   hedit: el => openSheet({ type: 'habit', isNew: false, draft: JSON.parse(JSON.stringify(hById(el.dataset.id))) }),
   hd: el => {

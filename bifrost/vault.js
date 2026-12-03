@@ -478,7 +478,9 @@
         if (low.includes('fait')) {
           tasks(txt).forEach(t => {
             const m = t.text.match(/^(.*?)(?:\s+✅\s*(\d{4}-\d{2}-\d{2}))?(?:\s+〔(\d)〕)?\s*$/);
-            D.doneTodos.push({ id: uid('d'), text: m[1].trim(), q: m[3] ? Number(m[3]) : 0, doneAt: m[2] || '' });
+            const text = m[1].trim(), doneAt = m[2] || '';
+            // une même tâche cochée le même jour, en double : on n'en garde qu'une
+            if (!D.doneTodos.some(d => d.text === text && d.doneAt === doneAt)) D.doneTodos.push({ id: uid('d'), text, q: m[3] ? Number(m[3]) : 0, doneAt });
           });
           continue;
         }
@@ -486,7 +488,8 @@
         const q = Q ? Q[0] : 0;
         tasks(txt).forEach(t => {
           if (t.done) D.doneTodos.unshift({ id: uid('d'), text: t.text.replace(/\s+✅.*$/, ''), q, doneAt: (t.text.match(/✅\s*(\d{4}-\d{2}-\d{2})/) || [])[1] || dkey(new Date()) });
-          else D.backlog.push(q ? { id: uid('t'), text: t.text, q } : { id: uid('t'), text: t.text });
+          // une tâche en double (ajoutée deux fois, ou des deux côtés à la fois) : on n'en garde qu'une
+          else if (!D.backlog.some(b => b.text.trim().toLowerCase() === t.text.trim().toLowerCase())) D.backlog.push(q ? { id: uid('t'), text: t.text, q } : { id: uid('t'), text: t.text });
         });
       }
     }

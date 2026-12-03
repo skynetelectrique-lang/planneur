@@ -457,6 +457,12 @@ input[type=range]{width:100%;accent-color:var(--rose)}
 .sdot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--aqua)}
 .sdot.wait{background:var(--sand)}
 .sdot.bad{background:#F07A8E}
+#syncdot{position:fixed;top:calc(var(--safe-top) + 10px);right:12px;width:22px;height:22px;border:0;padding:0;background:transparent;z-index:55;display:flex;align-items:center;justify-content:center}
+#syncdot[hidden]{display:none}
+#syncdot::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--sand);box-shadow:0 0 8px currentColor;transition:background .3s}
+#syncdot.wait::after{background:var(--sand);color:var(--sand);animation:sdpulse 1.4s ease-in-out infinite}
+#syncdot.bad::after{background:#F07A8E;color:#F07A8E}
+@keyframes sdpulse{50%{opacity:.35}}
 
 /* objectifs */
 .gadd{border:1.5px dashed #33415E;background:transparent;border-radius:20px;min-height:56px;color:var(--teal);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
@@ -1599,6 +1605,7 @@ function tdComplete(b) {
 const TODO_ACTIONS = {
   'td-add': () => {
     const el = document.getElementById('tdnew'), t = (el && el.value || '').trim(); if (!t) return;
+    if (D.backlog.some(b => b.text.trim().toLowerCase() === t.toLowerCase())) { el.value = ''; toast('Déjà dans ta liste'); return; }
     D.backlog.unshift({ id: uid(), text: t, q: Number(el.dataset.q) || 0 }); save(); render();
     const n = document.getElementById('tdnew'); if (n) n.focus();
   },
@@ -2324,10 +2331,10 @@ const SK = { token: 'bifrost.token', state: 'bifrost.sync' };
 const SY = { on: true, user: null, timer: 0, busy: false, last: 0, err: '', pulling: false, ready: false, head: null, remote: {}, norm: {}, meta: {}, again: false };
 (function () {
   try { const t = localStorage.getItem(SK.token); if (t) SY.user = { token: t }; } catch (e) { }
-  try { const s = JSON.parse(localStorage.getItem(SK.state) || 'null'); if (s) Object.assign(SY, { head: s.head, remote: s.remote || {}, norm: s.norm || {}, meta: s.meta || {}, last: s.last || 0 }); } catch (e) { }
+  try { const s = JSON.parse(localStorage.getItem(SK.state) || 'null'); if (s) Object.assign(SY, { head: s.head, tree: s.tree || null, remote: s.remote || {}, norm: s.norm || {}, meta: s.meta || {}, last: s.last || 0 }); } catch (e) { }
 })();
-function saveSyncState() { try { localStorage.setItem(SK.state, JSON.stringify({ head: SY.head, remote: SY.remote, norm: SY.norm, meta: SY.meta, last: SY.last })); } catch (e) { } }
-function markDirty() { D._mod = Date.now(); D._dirty = true; if (SY.user) { clearTimeout(SY.timer); SY.timer = setTimeout(syncPush, 2500); } }
+function saveSyncState() { try { localStorage.setItem(SK.state, JSON.stringify({ head: SY.head, tree: SY.tree, remote: SY.remote, norm: SY.norm, meta: SY.meta, last: SY.last })); } catch (e) { } }
+function markDirty() { D._mod = Date.now(); D._dirty = true; syncDot(); if (SY.user) { clearTimeout(SY.timer); SY.timer = setTimeout(syncPush, 2500); } }
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { } }
 
 async function gql(query, variables) {
@@ -2343,7 +2350,7 @@ const B64 = s => { const b = new TextEncoder().encode(s); let x = ''; for (let i
 /* Lit tout le dossier 05 Bifröst (deux niveaux de sous-dossiers) en une seule requête */
 async function fetchVault() {
   const lvl = inner => `entries { name type object { ... on Blob { text } ${inner ? `... on Tree { ${inner} }` : ''} } }`;
-  const q = `query($o:String!,$r:String!,$e:String!,$b:String!){ repository(owner:$o,name:$r){ ref(qualifiedName:$b){ target{ oid } } object(expression:$e){ ... on Tree { ${lvl(lvl(lvl('')))} } } } }`;
+  const q = `query($o:String!,$r:String!,$e:String!,$b:String!){ repository(owner:$o,name:$r){ ref(qualifiedName:$b){ target{ oid } } object(expression:$e){ oid ... on Tree { ${lvl(lvl(lvl('')))} } } } }`;
   const d = await gql(q, { o: GH.owner, r: GH.repo, e: `${GH.branch}:${Vault.BASE}`, b: `refs/heads/${GH.branch}` });
   const repo = d.repository; if (!repo || !repo.ref) throw new Error('Dépôt La Serre introuvable');
   const files = {};
@@ -2353,6 +2360,7 @@ async function fetchVault() {
     else if (en.type === 'tree' && en.object && en.object.entries) walk(en.object.entries, p);
   });
   walk(repo.object ? repo.object.entries : [], Vault.BASE);
+  SY.nextTree = repo.object ? repo.object.oid : null;
   return { head: repo.ref.target.oid, files };
 }
 async function commitFiles(additions, deletions, headline) {
@@ -2382,13 +2390,71 @@ function adopt(files, remoteHead, remoteFiles) {
   // une note encore à l'ancien format (bloc de données) est réécrite au nouveau à la prochaine synchro
   for (const p of Object.keys(SY.norm)) if (remoteFiles[p] && /```json/.test(remoteFiles[p]) && !/```json/.test(SY.norm[p])) SY.norm[p] = remoteFiles[p];
 }
+/* Fusion ligne à ligne (comme Git) : ce qui a changé des deux côtés est gardé des deux côtés.
+   Si la même ligne a été modifiée différemment, on garde les deux versions plutôt que d'en perdre une. */
+function lineHunks(a, b) {
+  const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0, h = null;
+  const flush = () => { if (h) { out.push(h); h = null; } };
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) { flush(); i++; j++; }
+    else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { (h = h || { s: i, e: i, add: [] }).add.push(b[j++]); }
+    else { (h = h || { s: i, e: i, add: [] }).e = ++i; }
+  }
+  flush();
+  return out;
+}
+function merge3(base, mine, theirs) {
+  if (mine === theirs || theirs === base) return mine;
+  if (mine === base) return theirs;
+  if (base === undefined) base = '';
+  if (mine === undefined || theirs === undefined) return mine === undefined ? theirs : mine;
+  const O = base.split('\n'), A = mine.split('\n'), B = theirs.split('\n');
+  const ha = lineHunks(O, A).map(h => ({ ...h, w: 'a' })), hb = lineHunks(O, B).map(h => ({ ...h, w: 'b' }));
+  const all = [...ha, ...hb].sort((x, y) => x.s - y.s || x.e - y.e);
+  const out = []; let pos = 0, k = 0;
+  while (k < all.length) {
+    let s = all[k].s, e = all[k].e; const grp = [all[k++]];
+    // deux changements se chevauchent, ou deux ajouts au même endroit
+    const clash = h => h.s < e || (h.s === e && h.e === h.s && grp.some(g => g.s === g.e && g.s === e));
+    while (k < all.length && clash(all[k])) { e = Math.max(e, all[k].e); grp.push(all[k++]); }
+    out.push(...O.slice(pos, s));
+    const side = w => { const hs = grp.filter(g => g.w === w); if (!hs.length) return null; const r = []; let p = s; hs.forEach(g => { r.push(...O.slice(p, g.s), ...g.add); p = g.e; }); r.push(...O.slice(p, e)); return r; };
+    const ra = side('a'), rb = side('b');
+    if (!rb) out.push(...ra);
+    else if (!ra) out.push(...rb);
+    else if (ra.join('\n') === rb.join('\n')) out.push(...ra);
+    else { const seen = new Set(); [...rb, ...ra].forEach(l => { if (!l.trim() || !seen.has(l)) { seen.add(l); out.push(l); } }); }
+    pos = e;
+  }
+  out.push(...O.slice(pos));
+  return out.join('\n');
+}
+/* Coup d'œil léger toutes les 30 s : on ne relit tout le dossier que si quelque chose a bougé dedans */
+async function syncPeek() {
+  if (!SY.user || SY.busy || SY.pulling || document.hidden || !SY.head || S.view === 'login') return;
+  try {
+    const d = await gql(`query($o:String!,$r:String!,$e:String!,$b:String!){ repository(owner:$o,name:$r){ ref(qualifiedName:$b){ target{ oid } } object(expression:$e){ oid } } }`,
+      { o: GH.owner, r: GH.repo, e: `${GH.branch}:${Vault.BASE}`, b: `refs/heads/${GH.branch}` });
+    const head = d.repository.ref.target.oid, tree = d.repository.object && d.repository.object.oid;
+    if (head === SY.head) return;
+    if (tree && tree === SY.tree && !SY.busy && !SY.pulling) { SY.head = head; saveSyncState(); return; }  // rien n'a changé dans 05 Bifröst
+    syncPull();
+  } catch (e) { /* on réessaiera au prochain coup d'œil */ }
+}
+setInterval(syncPeek, 30000);
 async function syncPull() {
-  if (!SY.user || SY.pulling) return; SY.pulling = true;
+  if (!SY.user || SY.pulling) return; SY.pulling = true; syncDot();
   try {
     const { head, files: remote } = await fetchVault();
     const first = !SY.head || !Object.keys(remote).length;
-    if (head === SY.head) { SY.last = Date.now(); SY.err = ''; saveSyncState(); if (D._dirty) { SY.pulling = false; await syncPush(); } return; }
+    if (head === SY.head) { SY.tree = SY.nextTree; SY.last = Date.now(); SY.err = ''; saveSyncState(); if (D._dirty) { SY.pulling = false; await syncPush(); } return; }
+    SY.tree = SY.nextTree;
     const local = localFiles(), merged = {}, conflicts = [];
+    // La Serre remise au format de Bifröst, pour comparer ligne à ligne avec ce que l'app a en tête
+    let theirs = {};
+    try { const pr = Vault.parse(remote); theirs = Vault.serialize(pr.D, { prevFm: pr.prevFm, created: pr.created, dayKeys: pr.dayKeys }); } catch (e) { theirs = remote; }
     const paths = new Set([...Object.keys(remote), ...Object.keys(local), ...Object.keys(SY.norm)]);
     for (const p of paths) {
       const lc = local[p] !== SY.norm[p], rc = remote[p] !== SY.remote[p];
@@ -2397,8 +2463,13 @@ async function syncPull() {
       if (first) v = Object.keys(remote).length ? remote[p] : local[p];
       else if (!lc) v = remote[p];
       else if (!rc || local[p] === remote[p]) v = local[p];
-      else if (p.includes('/Jours/')) v = local[p] !== undefined ? local[p] : remote[p];
-      else { v = remote[p]; conflicts.push(p.split('/').pop().replace(/\.md$/, '')); }
+      else if (SY.norm[p] === undefined) {
+        // la même note créée des deux côtés en même temps
+        if (p.includes('/Jours/')) v = local[p] !== undefined ? local[p] : remote[p];
+        else { v = remote[p]; conflicts.push(p.split('/').pop().replace(/\.md$/, '')); }
+      }
+      // changé des deux côtés : on fusionne ligne à ligne, rien n'est perdu
+      else v = merge3(SY.norm[p], local[p], p in remote ? theirs[p] : undefined);
       if (v !== undefined) merged[p] = v;
     }
     if (first && !Object.keys(remote).length) { SY.freshVault = true; SY.head = head; SY.remote = {}; SY.norm = {}; D._dirty = true; saveSyncState(); SY.pulling = false; await syncPush(); return; }
@@ -2411,7 +2482,7 @@ async function syncPull() {
     SY.last = Date.now(); SY.err = '';
     if (pending) { SY.pulling = false; await syncPush(); }
   } catch (e) { syncFail(e); }
-  finally { SY.pulling = false; if (S.sheet && S.sheet.type === 'settings') renderSheet(); }
+  finally { SY.pulling = false; syncDot(); if (S.sheet && S.sheet.type === 'settings') renderSheet(); }
 }
 function syncFail(e) {
   if (e && e.auth) { SY.err = 'Clé GitHub refusée : reconnecte-toi'; return; }
@@ -2421,7 +2492,7 @@ async function syncPush(force) {
   if (!SY.user) return;
   if (SY.busy) { SY.again = true; return; }
   if (!force && !D._dirty) return;
-  SY.busy = true; const mod = D._mod || Date.now();
+  SY.busy = true; syncDot(); const mod = D._mod || Date.now();
   try {
     if (!SY.head) { SY.busy = false; await syncPull(); return; }
     const local = localFiles(), add = {}, del = [];
@@ -2451,7 +2522,7 @@ async function syncPush(force) {
       SY.head = await commitFiles(Object.fromEntries(Object.entries(add).filter(([p]) => !mine(p))), delOk, headline + ' (rangement)');
       oid = await commitFiles(Object.fromEntries(Object.entries(add).filter(([p]) => mine(p))), [], headline);
     }
-    SY.head = oid;
+    SY.head = oid; SY.tree = null;
     for (const [p, t] of Object.entries(add)) { SY.remote[p] = t; SY.norm[p] = t; }
     for (const p of del) { delete SY.remote[p]; delete SY.norm[p]; }
     const r = Vault.parse(local); SY.meta = { prevFm: r.prevFm, created: r.created, dayKeys: r.dayKeys };
@@ -2467,6 +2538,7 @@ async function syncPush(force) {
     SY.busy = false;
     if (SY.again) { SY.again = false; clearTimeout(SY.timer); SY.timer = setTimeout(syncPush, 800); }
     else if (D._dirty && SY.user && !SY.err.startsWith('Clé')) { clearTimeout(SY.timer); SY.timer = setTimeout(SY.err ? syncPull : syncPush, SY.err ? 20000 : 8000); }
+    syncDot();
     if (S.sheet && S.sheet.type === 'settings') renderSheet();
   }
 }
@@ -2474,6 +2546,14 @@ async function syncInit() {
   SY.ready = true;
   if (!SY.user) { S.view = 'login'; render(); return; }
   syncPull();
+}
+/* Petit point discret en haut à droite : ambre = en cours d'envoi, rouge = souci (touche pour réessayer). Rien quand tout est à jour. */
+function syncDot() {
+  let d = document.getElementById('syncdot');
+  if (!d) { d = document.createElement('button'); d.id = 'syncdot'; d.dataset.a = 'sync-now'; d.setAttribute('aria-label', 'Synchroniser avec La Serre'); document.body.appendChild(d); }
+  const st = !SY.user || S.view === 'login' ? '' : SY.err ? 'bad' : (D._dirty || SY.busy || SY.pulling) ? 'wait' : '';
+  d.className = st; d.hidden = !st;
+  d.title = st === 'bad' ? SY.err : st === 'wait' ? 'Envoi vers La Serre…' : '';
 }
 function syncAgo() {
   if (!SY.last) return 'jamais';

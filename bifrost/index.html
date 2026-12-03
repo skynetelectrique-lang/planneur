@@ -1183,7 +1183,11 @@ function captureHabitDraft() {
 function returnMissedFocus() {
   const tk = todayKey(); let changed = false;
   for (const [k, f] of Object.entries(D.focus)) {
-    if (k < tk && !f.done && !f.returned) { D.backlog.unshift({ id: uid(), text: f.text }); f.returned = true; changed = true; }
+    if (k >= tk || f.done || f.returned) continue;
+    f.returned = true; changed = true;   // noté dans la note du jour (« chose rendue »), pour ne la rendre qu'une fois
+    // seulement une chose manquée récemment (3 jours), et jamais en double
+    const age = (fromKey(tk) - fromKey(k)) / 864e5;
+    if (age <= 3 && !D.backlog.some(b => b.text.trim().toLowerCase() === String(f.text).trim().toLowerCase())) D.backlog.unshift({ id: uid(), text: f.text });
   }
   if (changed) save();
 }
@@ -2500,6 +2504,8 @@ async function syncPull() {
     }
     if (first && !Object.keys(remote).length) { SY.freshVault = true; SY.head = head; SY.oids = {}; SY.remote = {}; SY.norm = {}; D._dirty = true; saveSyncState(); SY.pulling = false; await syncPush(); return; }
     adopt(merged, head, remote); SY.oids = SY.nextOids;
+    // une chose du jour manquée, lue depuis La Serre, revient une seule fois dans la to-do
+    { const tk = todayKey(); for (const [k, f] of Object.entries(D.focus || {})) if (k < tk && !f.done && !f.returned) { returnMissedFocus(); break; } }
     const now = localFiles(), pending = Object.keys(now).some(p => now[p] !== SY.norm[p]);
     D._dirty = pending; saveLocal(); saveSyncState();
     if (conflicts.length) toast(`Modifié dans Obsidian entre-temps : ${conflicts.slice(0, 2).join(', ')}`);

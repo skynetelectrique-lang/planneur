@@ -226,7 +226,7 @@
       // traces d'anciennes routines disparues : gardées telles quelles
       Object.keys(row).filter(id => !byId[id]).forEach(id => { fm[id] = row[id]; });
       const f = (D.focus || {})[k];
-      if (f && f.text) { fm['chose du jour'] = f.text; fm['chose faite'] = !!f.done; }
+      if (f && f.text) { fm['chose du jour'] = f.text; fm['chose faite'] = !!f.done; if (f.returned) fm['chose rendue'] = true; }
       const ps = (D.pas || {})[k];
       if (ps) { if (ps.idee) fm['idée du jour'] = `[[${ps.idee}]]`; if (ps.graine) fm['pas du jour'] = `[[${ps.graine}]]`; }
       const o = prev[p] || {};
@@ -391,7 +391,7 @@
 
     /* --- Jours --- */
     const byName = {}; D.habits.forEach(h => { byName[h.name] = byName[h.name] || h; byName[`${h.name} (${h.id})`] = h; byName[h.id] = h; });
-    const SKIP = ['type', 'créé', 'avis', 'thème', 'chose du jour', 'chose faite', 'idée du jour', 'pas du jour', 'tags', 'aliases', 'cssclasses'];
+    const SKIP = ['type', 'créé', 'avis', 'thème', 'chose du jour', 'chose faite', 'chose rendue', 'idée du jour', 'pas du jour', 'tags', 'aliases', 'cssclasses'];
     D.logs = {}; D.measures = {}; D.focus = {}; D.journal = {}; D.sessions = []; D.pas = {}; D.stSessions = [];
     const doneByDay = {};
     const progs = {};
@@ -412,7 +412,7 @@
       }
       const unl = v => String(v || '').replace(/^\[\[|\]\]$/g, '').split('|')[0];
       if (f['idée du jour'] || f['pas du jour']) D.pas[k] = { idee: unl(f['idée du jour']), graine: unl(f['pas du jour']) };
-      if (f['chose du jour']) D.focus[k] = { text: String(f['chose du jour']), done: f['chose faite'] === true };
+      if (f['chose du jour']) { D.focus[k] = { text: String(f['chose du jour']), done: f['chose faite'] === true }; if (f['chose rendue'] === true) D.focus[k].returned = true; }
       const secs = sections(n.body);
       const js = findSec(secs, 'journal');
       if (js) {

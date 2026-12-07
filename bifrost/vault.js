@@ -30,7 +30,7 @@
   // Données gardées seulement sur l'appareil (jamais dans le coffre)
   const LOCAL_ONLY = ['timer'];
   // Champs rangés dans leurs propres notes
-  const HANDLED = ['habits', 'logs', 'measures', 'focus', 'journal', 'sessions', 'themes', 'backlog', 'doneTodos', 'programs', 'curProg', 'goals', 'books', 'notes', 'tcc', 'favs', 'pas', 'stProgs', 'stCur', 'stSessions'];
+  const HANDLED = ['habits', 'logs', 'measures', 'focus', 'journal', 'sessions', 'themes', 'backlog', 'doneTodos', 'programs', 'curProg', 'goals', 'books', 'notes', 'tcc', 'favs', 'pas', 'stProgs', 'stCur', 'stSessions', 'meals'];
 
   const inv = o => Object.fromEntries(Object.entries(o).map(([a, b]) => [b, a]));
   const pad = n => String(n).padStart(2, '0');
@@ -299,6 +299,11 @@
     put(`${BASE}/Livres.md`, keep(`${BASE}/Livres.md`, { type: 'livres' }),
       `# Livres\n\n| Titre | Statut | Progression | Image |\n|---|---|---|---|\n${(D.books || []).map(b => `| ${cell(b.title)} | ${BOOK[b.status] || b.status} | ${b.progress || 0} % | ${embed(b.img, 50) || cell(b.img || '')} |`).join('\n')}\n`);
 
+    /* --- Repas du soir (un par jour, le midi n'est pas planifié) --- */
+    const meals = Object.entries(D.meals || {}).filter(([k, t]) => isKey(k) && String(t || '').trim()).sort(([a], [b]) => a < b ? -1 : 1);
+    if (meals.length || prev[`${BASE}/Repas.md`]) put(`${BASE}/Repas.md`, keep(`${BASE}/Repas.md`, { type: 'repas' }),
+      `# Repas du soir\n\n> [!conseil] Modifiable ici ou dans Bifröst\n> Un repas par soir, prévu depuis l'onglet Semaine. Une ligne par date (AAAA-MM-JJ) ; la colonne Jour est là pour la lecture.\n\n| Date | Jour | Repas du soir |\n|---|---|---|\n${meals.map(([k, t]) => `| ${k} | ${WDN[wd(fromKey(k))]} | ${cell(String(t).trim())} |`).join('\n')}\n`);
+
     /* --- Carnet (notes libres) --- */
     const notes = [...(D.notes || [])].sort((a, b) => (a.at || 0) - (b.at || 0));
     put(`${BASE}/Carnet.md`, keep(`${BASE}/Carnet.md`, { type: 'carnet' }),
@@ -535,6 +540,11 @@
     const lv = one('Livres');
     const BK_IN = inv(BOOK);
     D.books = lv ? table(lv.body).filter(r => r[0]).map((r, i) => ({ id: `b${i + 1}`, title: r[0], status: BK_IN[(r[1] || '').toLowerCase()] || 'todo', progress: Math.max(0, Math.min(100, parseInt(r[2], 10) || 0)), img: unembed(r[3]) })) : [];
+
+    /* --- Repas du soir --- */
+    const rp = one('Repas');
+    D.meals = {};
+    if (rp) table(rp.body).forEach(r => { const k = (r[0] || '').trim(), t = (r[2] || '').trim(); if (isKey(k) && t) D.meals[k] = t; });
 
     /* --- Carnet --- */
     const cn = one('Carnet');

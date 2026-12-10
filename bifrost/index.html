@@ -586,6 +586,17 @@ input[type=range]{width:100%;accent-color:var(--rose)}
 .pmis .eyebrow{font-size:11px;color:var(--c)}
 .pmis b{font-family:var(--serif);font-size:18px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pmis.empty{flex-direction:row;justify-content:center;border:1.5px dashed #33415E;background:transparent;color:var(--muted);font-size:14px;min-height:52px}
+.pbrk{flex-direction:row;align-items:center;gap:12px;text-align:left;padding:10px 12px}
+.pbrk .pbimgs{display:flex;flex-shrink:0}
+.pbrk .pbimgs img{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#fff;border:2px solid var(--card)}
+.pbrk .pbimgs img+img{margin-left:-22px}
+.pbrk .pbtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pbrk .pbtx b{font-size:16px;-webkit-line-clamp:2}
+.pbrk .pbtx small{font-size:12px;color:var(--muted)}
+.pbrk>svg{color:var(--muted);flex-shrink:0}
+.pbitem{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.pbitem:last-of-type{border-bottom:0}
+.onepomo{padding:0;width:44px;justify-content:center}
 .pomocard .pmc{color:var(--ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pomocard span{min-width:0;flex:1}
 .pcele{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center}
@@ -905,7 +916,7 @@ function renderSheet() {
   let el = document.getElementById('sheet');
   if (!S.sheet) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'sheet'; document.body.appendChild(el); }
-  const fn = { pomo: shPomo, pintent: shIntent, add: shAdd, one: shOne, habit: shHabit, theme: shTheme, books: shBooks, ex: shEx, settings: shSettings, hlog: shHlog, amb: shAmbSave, ambedit: shAmbEdit, todo: shTodo, lib: shLib, journal: shJournal, jhist: shJhist, prog: shProg, sess: shSess, stitem: shStItem, stlib: shStLib, stprog: shStProg, stsess: shStSess, note: shNote, reader: shReader, goal: shGoal, tcchw: shTccHw, tcclog: shTccLog, tccrules: shTccRules, tccloop: shTccLoop, meal: shMeal }[S.sheet.type];
+  const fn = { pomo: shPomo, pintent: shIntent, pbreak: shBreak, add: shAdd, one: shOne, habit: shHabit, theme: shTheme, books: shBooks, ex: shEx, settings: shSettings, hlog: shHlog, amb: shAmbSave, ambedit: shAmbEdit, todo: shTodo, lib: shLib, journal: shJournal, jhist: shJhist, prog: shProg, sess: shSess, stitem: shStItem, stlib: shStLib, stprog: shStProg, stsess: shStSess, note: shNote, reader: shReader, goal: shGoal, tcchw: shTccHw, tcclog: shTccLog, tccrules: shTccRules, tccloop: shTccLoop, meal: shMeal }[S.sheet.type];
   el.innerHTML = `<div class="scrim" data-a="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${fn()}</div></div>`;
   const auto = el.querySelector('[data-autofocus]');
   if (auto && !S.sheet._focused) { S.sheet._focused = true; setTimeout(() => auto.focus(), 60); }
@@ -934,7 +945,8 @@ function vToday() {
       <span class="eyebrow">Ta seule chose aujourd'hui</span>
       <p>${esc(f.text)}</p>
       <div class="between"><span class="sub">${f.done ? 'Fait. Le reste est du bonus.' : 'Premier geste, rien d\'autre.'}</span>
-      <button class="pill-btn" data-a="one-done">${ic(f.done ? 'back' : 'check', 18, 2.2)}${f.done ? 'Annuler' : "C'est fait"}</button></div>
+      <div class="row" style="gap:8px">${f.done ? '' : `<button class="pill-btn onepomo" data-a="pomo-one" aria-label="Lancer un Pomodoro sur cette chose">${ic('hourglass', 18, 2)}</button>`}
+      <button class="pill-btn" data-a="one-done">${ic(f.done ? 'back' : 'check', 18, 2.2)}${f.done ? 'Annuler' : "C'est fait"}</button></div></div>
     </section>` : `
     <button class="one-empty" data-a="one-open" data-k="${k}"><span class="eyebrow" style="color:var(--plum)">Ta seule chose aujourd'hui</span><strong>Choisir le premier geste</strong><span style="font-size:13px">Une seule chose. Le mouvement physique qui la commence.</span></button>`;
 
@@ -3797,7 +3809,7 @@ let PM = (() => { try { return JSON.parse(localStorage.getItem(PK)); } catch (e)
 let PMLOCK = null;
 function pmSave() { try { localStorage.setItem(PK, JSON.stringify(PM)); } catch (e) { } }
 function pCfg() {
-  const d = { work: 25, short: 5, long: 15, every: 4, auto: true, sound: true, hid: null, days: {} };
+  const d = { work: 25, short: 5, long: 15, every: 4, auto: true, sound: true, hid: null, stProg: 'st_ecran', days: {} };
   if (!D.pomo || typeof D.pomo !== 'object') D.pomo = {};
   for (const k of Object.keys(d)) if (D.pomo[k] === undefined) D.pomo[k] = d[k];
   return D.pomo;
@@ -3829,7 +3841,7 @@ function pStart() {
   try { const ctx = sndCtx(); if (ctx.state !== 'running') ctx.resume(); } catch (e) { } // iOS : le son doit être réveillé par un geste
 }
 function pPause() { PM.left = pLeft(); PM.running = false; pmSave(); pLock(false); }
-function pSetPhase(ph) { PM.phase = ph; PM.running = false; PM.fresh = true; PM.left = pDur(ph); pmSave(); pLock(false); }
+function pSetPhase(ph) { if (ph !== 'work' && PM.phase === 'work') PM.stK = (PM.stK || 0) + 1; PM.phase = ph; PM.running = false; PM.fresh = true; PM.left = pDur(ph); pmSave(); pLock(false); }
 function pBell(kind) { // cloche douce : descend à la fin d'une concentration, monte à la fin d'une pause
   try {
     const ctx = sndCtx(); if (ctx.state !== 'running') ctx.resume();
@@ -4059,7 +4071,7 @@ function vPomo() {
       <span class="eyebrow">Pomodoro</span>
       <button class="icon-btn" data-a="pomo-set" aria-label="Réglages du Pomodoro">${ic('gear', 20, 1.9)}</button></div>
     <div class="seg pseg" role="tablist">${Object.keys(PHASES).map(p => `<button role="tab" aria-selected="${p === PM.phase}" class="${p === PM.phase ? 'on' : ''}" data-a="pomo-phase" data-v="${p}">${PHASES[p].name}</button>`).join('')}</div>
-    ${PM.intent ? `<button class="pmis" data-a="pomo-intent"><span class="eyebrow">${PM.phase === 'work' ? 'Mission en cours' : 'Ta mission, après la pause'}</span><b>${esc(PM.intent)}</b></button>`
+    ${PM.phase !== 'work' && pBreakItems().length ? pBreakCard() : PM.intent ? `<button class="pmis" data-a="pomo-intent"><span class="eyebrow">${PM.phase === 'work' ? 'Mission en cours' : 'Ta mission, après la pause'}</span><b>${esc(PM.intent)}</b></button>`
       : `<button class="pmis empty" data-a="pomo-intent">${ic('pen', 18, 1.9)}<span>Sur quoi tu te concentres ?</span></button>`}
     <div class="hgw ${PM.running && !flipping ? 'run' : ''} ${flipping ? 'flip' : ''} ${cele ? 'cele' : ''}">${pAmb()}${cele ? pCele() : ''}<div class="hgbody">${pHg(frac, ph, PM.running && !flipping)}</div><div class="hgfloor"></div></div>
     <div class="pclockw"><span class="pclock" id="pclock">${pmmss(left)}</span><span class="psub" id="psub">${pSub()}</span></div>
@@ -4068,7 +4080,7 @@ function vPomo() {
       <button class="primary" data-a="pomo-toggle">${ic(PM.running ? 'pause' : 'play', 20, 2.4)}${PM.running ? 'Pause' : PM.fresh ? 'Démarrer' : 'Reprendre'}</button>
       <button class="round" data-a="pomo-skip" aria-label="Passer à l'étape suivante">${ic('skip', 20, 2)}</button></div>
     <button class="pill-btn plink" data-a="pomo-set">${h ? `${ic(h.icon, 16, 2, INK[h.color] || h.color)}Compte pour ${esc(h.name)}` : `${ic('ring', 16, 2)}Relier à une routine`}</button>
-    <span class="muted" style="font-size:13px">${n ? `${n} pomodoro${n > 1 ? 's' : ''} aujourd'hui` : 'Premier pomodoro du jour'}</span>
+    <span class="muted" style="font-size:13px;text-align:center">${PM.phase !== 'work' && PM.intent && pBreakItems().length ? `Ensuite : ${esc(PM.intent)}` : n ? `${n} pomodoro${n > 1 ? 's' : ''} aujourd'hui` : 'Premier pomodoro du jour'}</span>
   </main>`;
 }
 function pomoCard() {
@@ -4083,6 +4095,36 @@ function pCele() {
     return `<i style="--a:${a}deg;--d:${d}px;--z:${sz}px;--k:${cols[i % cols.length]};--l:${(i % 6) * .05}s;--r:${(i % 2 ? 1 : -1) * (180 + i * 23)}deg" class="${i % 3 ? '' : 'st'}"></i>`; }).join('');
   return `<div class="pcele" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span>${bits}<strong>Série complète</strong></div>`;
 }
+function pBreakItems() { // tirés de la séance choisie dans l'onglet Sport, dans l'ordre, un nouveau à chaque pause
+  const c = pCfg(), L = SL(); if (!c.stProg || !L) return [];
+  const P = (D.stProgs || []).find(p => p.id === c.stProg);
+  const items = ((P && P.items) || []).filter(e => L.byId(e.id)); if (!items.length) return [];
+  const n = PM.phase === 'long' ? Math.min(3, items.length) : 1, st = (PM.stK || 0) % items.length;
+  return [...Array(n)].map((_, i) => items[(st + i) % items.length]);
+}
+function pBreakCard() {
+  const L = SL(), it = pBreakItems(), one = it.length === 1, x = L.byId(it[0].id);
+  return `<button class="pmis pbrk" data-a="pomo-break"><span class="pbimgs">${it.map(e => `<img src="${L.img(e.id)}" alt="">`).join('')}</span>
+    <span class="pbtx"><span class="eyebrow">${one ? 'Pendant ta pause' : `Pendant ta pause · ${it.length} étirements`}</span><b>${one ? esc(x.name) : it.map(e => esc(L.byId(e.id).name)).join(' · ')}</b>${one ? `<small>${esc(L.holdLabel(it[0]))}</small>` : ''}</span>${ic('next', 16, 2)}</button>`;
+}
+function shBreak() {
+  const L = SL(), it = pBreakItems(); if (!it.length) return '<p class="muted">Aucun étirement prévu.</p>';
+  return `<h2 class="h-sec">Pendant ta pause</h2>
+    ${it.map(e => { const x = L.byId(e.id); return `<div class="pbitem"><div class="libpic stlp"><img src="${L.img(x.id)}" alt="${esc(x.name)}"></div>
+      <div style="display:flex;flex-direction:column;gap:4px"><h3 style="font-size:20px">${esc(x.name)}</h3><span class="muted" style="font-size:13px">${esc(L.holdLabel(e))}${x.sides ? ' · un côté puis l\'autre' : ''}</span></div>${stCues(x)}</div>`; }).join('')}
+    <div class="row" style="gap:10px"><button class="btn-soft" style="flex:1" data-a="pbrk-next">${ic('shuffle', 18, 2)} ${it.length > 1 ? 'D\'autres' : 'Un autre'}</button><button class="btn-main" style="flex:1" data-a="pomo-done">C'est parti</button></div>`;
+}
+Object.assign(A, {
+  'pomo-one': () => {
+    const f = D.focus[todayKey()]; if (!f) return;
+    PM.intent = f.text; pmSave();
+    if (PM.phase === 'work' && !PM.running) pStart();
+    S.view = 'pomo'; render();
+  },
+  'pomo-break': () => openSheet({ type: 'pbreak' }),
+  'pbrk-next': () => { PM.stK = (PM.stK || 0) + pBreakItems().length; pmSave(); renderSheet(); render(); },
+  'pomo-stp': el => { pCfg().stProg = el.dataset.id || null; save(); renderSheet(); render(); },
+});
 function shIntent() {
   return `<h2 class="h-sec">Ta mission</h2>
     <span class="muted" style="font-size:14px;margin-top:-8px">Une seule chose, assez précise pour savoir quand c'est fini.</span>
@@ -4106,6 +4148,9 @@ function shPomo() {
     <div class="list" style="padding:0 16px">${tog('auto', 'Enchaîner tout seul', 'La pause démarre dès que le sable est tombé')}${tog('sound', 'Cloche', 'Un son doux à chaque fin d\'étape')}</div>
     <div class="field"><span class="lab">Les minutes de concentration comptent pour</span>
       <div class="chips"><button class="chip ${!pHabit() ? 'on' : ''}" data-a="pomo-hab" data-id="">Aucune routine</button>${hs.map(h => `<button class="chip ${c.hid === h.id ? 'on' : ''}" data-a="pomo-hab" data-id="${h.id}">${esc(h.name)}</button>`).join('')}</div></div>
+    <div class="field"><span class="lab">Étirements proposés pendant les pauses</span>
+      <div class="chips"><button class="chip ${!c.stProg ? 'on' : ''}" data-a="pomo-stp" data-id="">Aucun</button>${(D.stProgs || []).map(p => `<button class="chip ${c.stProg === p.id ? 'on' : ''}" data-a="pomo-stp" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div>
+      <span class="muted" style="font-size:12px">Un étirement par pause courte, trois pendant la pause longue, pris dans l'ordre de la séance.</span></div>
     <button class="btn-main" data-a="pomo-done">C'est réglé</button>`;
 }
 const PSTEP = { work: [5, 90, 5], short: [1, 30, 1], long: [5, 45, 5], every: [2, 8, 1] };

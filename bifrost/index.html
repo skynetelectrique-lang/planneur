@@ -544,21 +544,38 @@ input[type=range]{width:100%;accent-color:var(--rose)}
 .pomo{min-height:100vh;background:linear-gradient(180deg,var(--bg) 35%,var(--t));padding:calc(var(--safe-top) + 20px) 22px calc(var(--safe-bottom) + 30px);display:flex;flex-direction:column;align-items:center;gap:16px;max-width:480px;margin:0 auto}
 .pomo .icon-btn{background:var(--card);color:var(--ink)}
 .pomo .round{background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center}
-.pomo .primary{background:var(--c);color:#0B1224;transition:background .4s}
+.pomo .primary{background:var(--c);color:#0B1224;transition:background .4s;box-shadow:0 8px 26px var(--cg)}
 .pseg{width:100%}
 .pseg button{font-size:13px}
 .pseg button.on{color:var(--c)}
-.hgw{position:relative;display:flex;justify-content:center;align-items:center;padding:4px 0}
-.hgw svg{position:relative;height:min(40vh,320px);width:auto;overflow:visible;transform-origin:50% 50%}
-.hghalo{position:absolute;left:50%;top:50%;width:min(50vh,380px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,var(--c) 0%,transparent 62%);opacity:.14;transition:opacity .6s}
+.hgw{position:relative;width:100%;display:flex;justify-content:center;align-items:center;padding:6px 0 18px;isolation:isolate}
+.hgbody{position:relative;z-index:3;animation:hgfloat 7s ease-in-out infinite}
+.hgbody svg{display:block;height:min(42vh,340px);width:auto;overflow:visible;transform-origin:50% 50%}
+@keyframes hgfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.hgw.flip .hgbody{animation:hgflip 1.15s cubic-bezier(.65,0,.35,1) forwards}
+@keyframes hgflip{0%{transform:rotate(0) scale(1)}50%{transform:rotate(90deg) scale(1.08)}100%{transform:rotate(180deg) scale(1)}}
+.hgaur{position:absolute;z-index:0;left:-15%;right:-15%;top:14%;height:40%;border-radius:50%;filter:blur(30px);opacity:.2;transform:skewY(-9deg);
+  background:linear-gradient(100deg,transparent 4%,#5FE0A6 24%,#3CCFC0 38%,#5AA9FF 54%,#9A7CF0 72%,#D46FB0 86%,transparent 98%);background-size:200% 100%;animation:aurflow 10s ease-in-out infinite alternate}
+.hgw.run .hgaur{opacity:.28}
+.hghalo{position:absolute;z-index:1;left:50%;top:48%;width:min(50vh,380px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,var(--c) 0%,transparent 62%);opacity:.14;transition:opacity .6s}
 .hgw.run .hghalo{animation:hgbreath 5s ease-in-out infinite}
-@keyframes hgbreath{0%,100%{opacity:.12;transform:translate(-50%,-50%) scale(.94)}50%{opacity:.24;transform:translate(-50%,-50%) scale(1.04)}}
-.hgw.flip svg{animation:hgflip 1.1s cubic-bezier(.65,0,.35,1) forwards}
-@keyframes hgflip{from{transform:rotate(0)}to{transform:rotate(180deg)}}
-#hgStr{stroke-dasharray:1.4 5;animation:hgfall .42s linear infinite;transition:opacity .4s}
-@keyframes hgfall{to{stroke-dashoffset:-12.8}}
+@keyframes hgbreath{0%,100%{opacity:.12;transform:translate(-50%,-50%) scale(.94)}50%{opacity:.26;transform:translate(-50%,-50%) scale(1.04)}}
+.hgw.flip .hghalo{animation:hgflash 1.15s ease-out}
+@keyframes hgflash{0%{opacity:.14}45%{opacity:.6;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:.14}}
+.hgstars,.hgmotes{position:absolute;inset:0;z-index:1;pointer-events:none}
+.hgstars span{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#E3EEE6;opacity:.15;animation:hgtwinkle var(--d) ease-in-out infinite;animation-delay:var(--l)}
+@keyframes hgtwinkle{50%{opacity:.85;transform:scale(1.4)}}
+.hgmotes span{position:absolute;bottom:14%;width:var(--s);height:var(--s);border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);opacity:0;animation:hgmote var(--d) linear infinite;animation-delay:var(--l)}
+.hgw:not(.run) .hgmotes{opacity:.45}
+@keyframes hgmote{0%{opacity:0;transform:translate(0,0)}15%{opacity:.8}70%{opacity:.5}100%{opacity:0;transform:translate(var(--dx),-240px)}}
+.hgfloor{position:absolute;z-index:2;bottom:8px;left:50%;width:min(30vh,230px);height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,var(--c) 0%,transparent 70%);opacity:.25;filter:blur(5px)}
+.hgglint{transform-box:fill-box;transform-origin:center;opacity:0;animation:hgglint 7s ease-in-out infinite}
+.hgglint.g2{animation-delay:3.4s}
+@keyframes hgglint{0%,78%,100%{opacity:0;transform:scale(.3) rotate(0)}86%{opacity:.95;transform:scale(1) rotate(45deg)}}
+.hgw.run .hgrunes{animation:hgrune 4s ease-in-out infinite}
+@keyframes hgrune{50%{opacity:.6}}
 .pclockw{display:flex;flex-direction:column;align-items:center;gap:6px}
-.pclock{font-family:var(--serif);font-size:56px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.pclock{font-family:var(--serif);font-size:56px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 0 26px var(--cg)}
 .psub{font-size:14px;color:var(--muted)}
 .pdots{display:flex;gap:10px}
 .pdots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--c);opacity:.45}
@@ -865,6 +882,7 @@ function render() {
   renderSheet();
   if (prevView === S.view) window.scrollTo(0, scroll); else window.scrollTo(0, 0);
   render.view = S.view;
+  if (S.view === 'pomo') hgStart();
 }
 function renderSheet() {
   let el = document.getElementById('sheet');
@@ -3754,13 +3772,10 @@ window.addEventListener('resize', () => { const w = window.innerWidth >= 1000; i
    les réglages et le compte du jour sont dans D.pomo, donc dans Réglages.md. */
 const PK = 'bifrost.pomo';
 const PHASES = {
-  work: { name: 'Concentration', c: '#3CCFC0', t: '#1B414F', sand: ['#A6F0CC', '#3CCFC0', '#5AA9FF'] },
-  short: { name: 'Pause courte', c: '#9A7CF0', t: '#2E3059', sand: ['#D2C6FF', '#9A7CF0', '#D46FB0'] },
-  long: { name: 'Pause longue', c: '#D9A766', t: '#3B393D', sand: ['#F3DDB0', '#D9A766', '#D46FB0'] },
+  work: { name: 'Concentration', c: '#3CCFC0', g: 'rgba(60,207,192,.45)', t: '#1B414F', sand: ['#A6F0CC', '#3CCFC0', '#5AA9FF'] },
+  short: { name: 'Pause courte', c: '#9A7CF0', g: 'rgba(154,124,240,.45)', t: '#2E3059', sand: ['#D2C6FF', '#9A7CF0', '#D46FB0'] },
+  long: { name: 'Pause longue', c: '#D9A766', g: 'rgba(217,167,102,.45)', t: '#3B393D', sand: ['#F3DDB0', '#D9A766', '#D46FB0'] },
 };
-const HG = 'M52 30H148C148 86 118 118 104 146V154C118 182 148 214 148 270H52C52 214 82 182 96 154V146C82 118 52 86 52 30Z';
-const HG_TOP = 'M52 30H148C148 86 118 118 104 146V151H96V146C82 118 52 86 52 30Z';
-const HG_BOT = 'M96 151H104V154C118 182 148 214 148 270H52C52 214 82 182 96 154Z';
 let PM = (() => { try { return JSON.parse(localStorage.getItem(PK)); } catch (e) { return null; } })() || { phase: 'work', running: false, endAt: 0, left: 0, fresh: true, cycle: 0 };
 let PMLOCK = null;
 function pmSave() { try { localStorage.setItem(PK, JSON.stringify(PM)); } catch (e) { } }
@@ -3834,7 +3849,7 @@ function pFinish(late) {
   if (c.auto && !late) { pStart(); if (flip) { PM.endAt += 1200; pmSave(); } }
   toast(msg);
   if (flip) {
-    S.pomoFlip = was; render();
+    S.pomoFlip = was; HGA.gr = []; render();
     setTimeout(() => { S.pomoFlip = null; if (S.view === 'pomo' && !S.sheet) render(); }, 1150);
   } else if ((S.view === 'pomo' || S.view === 'today') && !S.sheet) render();
 }
@@ -3856,57 +3871,172 @@ function pSub() {
   if (PM.running) return `${W.name} · fin à ${hhmm(PM.endAt)}`;
   return PM.fresh ? `${W.name} · ${pCfg()[PM.phase]} min` : `${W.name} · en pause`;
 }
+const HG = 'M68 46H172C172 106 140 140 125 166V174C140 200 172 234 172 294H68C68 234 100 200 115 174V166C100 140 68 106 68 46Z';
+const HG_TOP = 'M68 46H172C172 106 140 140 125 166V171H115V166C100 140 68 106 68 46Z';
+const HG_BOT = 'M115 171H125V174C140 200 172 234 172 294H68C68 234 100 200 115 174Z';
+/* montant tourné (profil symétrique), runes de « Bifröst » gravées dans le chapiteau */
+const HG_POST = (() => {
+  const half = [[46, 5.5], [51, 5.5], [55, 8], [59, 8], [63, 4], [72, 3.5], [110, 4.4], [148, 5.6], [159, 6.2], [164, 8.4], [170, 8.6]];
+  const prof = [...half, ...half.slice(0, -1).reverse().map(([y, w]) => [340 - y, w])];
+  const cr = pts => pts.map((p, i) => {
+    if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+    const a = pts[i - 2] || pts[i - 1], b = pts[i - 1], c = p, d = pts[i + 1] || p;
+    return `C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)} ${(b[1] + (c[1] - a[1]) / 6).toFixed(1)} ${(c[0] - (d[0] - b[0]) / 6).toFixed(1)} ${(c[1] - (d[1] - b[1]) / 6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`;
+  }).join('');
+  return cx => cr(prof.map(([y, w]) => [cx - w, y])) + 'L' + cr(prof.slice().reverse().map(([y, w]) => [cx + w, y])).slice(1) + 'Z';
+})();
+const RUNES = ['M1 0V12M1 0L7 3L1 6L7 9L1 12', 'M4 0V12', 'M1 0V12M1 0L7 3M1 4L7 7', 'M1 0V12M1 0L6.5 3L1 6L7 12', 'M4 0L7.5 4L1 12M4 0L.5 4L7 12', 'M6.5 0L1 5L7 7L1.5 12', 'M4 0V12M0 4L4 0L8 4'];
+const HG_STARS = [[6, 12, 2, 3.1, 0], [18, 4, 1.5, 4.2, 1.2], [84, 8, 2, 3.6, .6], [93, 22, 1.5, 5, 2.1], [10, 38, 1.5, 4.4, 1.7], [88, 46, 2, 3.3, .3], [4, 64, 2, 4.8, 2.6], [95, 70, 1.5, 3.9, 1], [14, 86, 1.5, 4.1, .8], [80, 90, 2, 3.4, 2.2], [30, 2, 1.2, 5.2, 3], [70, 3, 1.4, 4.6, 1.5], [24, 58, 1.2, 3.7, 2.8], [76, 30, 1.2, 4.9, .2]];
+const HG_MOTES = [[30, 0, 9, 3, -18], [42, 2.5, 11, 2, 14], [56, 5, 10, 3, -8], [66, 1.2, 12, 2, 20], [36, 6.5, 13, 2.5, 10], [62, 8, 9.5, 2, -16], [48, 3.8, 14, 3, 6]];
 function pGeo(frac) {
-  const f = n => n.toFixed(1), r = 1 - frac;
-  const yt = 146 - 68 * Math.pow(r, .62), dip = 3 + 9 * frac;
-  const yb = 266 - 58 * (1 - Math.pow(r, .62)), pk = 3 + 13 * Math.min(1, frac * 3);
-  const surf = `M0 ${f(yt)}H40Q100 ${f(yt + 2 * dip)} 160 ${f(yt)}H200`;
+  const f = n => n.toFixed(1), r = 1 - frac, rp = Math.pow(r, .62);
+  const yt = 164 - 68 * rp, dip = 3 + 10 * frac;
+  const yb = 290 - 60 * (1 - rp), pk = frac > .002 ? 3 + 14 * Math.min(1, frac * 3) : 0;
+  const surf = `M0 ${f(yt)}H58Q120 ${f(yt + 2 * dip)} 182 ${f(yt)}H240`;
+  const at = x => frac <= .002 ? 291 : (x < 63 || x > 177) ? yb : yb - 4 * pk * ((x - 63) / 114) * (1 - (x - 63) / 114);
   return {
-    top: r > .002 ? `${surf}V151H0Z` : '',
-    surf: r > .002 ? surf : '',
-    bot: frac > .002 ? `M0 271V${f(yb)}H45Q100 ${f(yb - 2 * pk)} 155 ${f(yb)}H200V271Z` : '',
-    sy: f(frac > .002 ? yb - pk + 1 : 266),
+    r, frac, at, top: r > .002 ? `${surf}V172H0Z` : '', surf: r > .002 ? surf : '',
+    bot: frac > .002 ? `M0 292V${f(yb)}H63Q120 ${f(yb - 2 * pk)} 177 ${f(yb)}H240V292Z` : '',
+    cy: f(yt + dip - 1), crx: f(6 + 14 * Math.min(1, frac * 2)), cry: f(2 + 2.5 * frac), sy: f(at(120)),
   };
 }
 function pHg(frac, ph, running) {
   const W = PHASES[ph], g = pGeo(frac);
-  const cap = y => `<rect x="24" y="${y}" width="152" height="18" rx="7" fill="url(#hgCap)" stroke="rgba(154,124,240,.35)"/>
-    <circle cx="31" cy="${y + 9}" r="2" fill="#5A6C94"/><circle cx="169" cy="${y + 9}" r="2" fill="#5A6C94"/>`;
-  return `<svg viewBox="0 0 200 300" role="img" aria-label="Sablier, ${Math.round(frac * 100)} % écoulé">
+  const brass = id => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6DFAE"/><stop offset=".45" stop-color="#C8924B"/><stop offset="1" stop-color="#6E4A22"/></linearGradient>`;
+  const cap = `<rect x="46" y="8" width="148" height="9" rx="4.5" fill="url(#hgCap)" stroke="rgba(217,167,102,.4)" stroke-width=".8"/>
+    <rect x="32" y="15" width="176" height="24" rx="7" fill="url(#hgCap)" stroke="rgba(217,167,102,.55)" stroke-width="1"/>
+    <path d="M40 19.5H200M40 34.5H200" stroke="#D9A766" stroke-opacity=".35" stroke-width=".7"/>
+    <rect x="40" y="38" width="160" height="7.5" rx="3" fill="url(#hgCap2)" stroke="rgba(217,167,102,.3)" stroke-width=".7"/>
+    <circle cx="41" cy="27" r="2.8" fill="url(#hgBrass)"/><circle cx="199" cy="27" r="2.8" fill="url(#hgBrass)"/>`;
+  const shift = (d, dx, dy) => d.replace(/([MLV])([^MLV]+)/g, (m, c, n) => { const v = n.trim().split(/[ ,]+/).map(Number); return c + (c === 'V' ? v.map(y => y + dy) : v.map((x, j) => j % 2 ? x + dy : x + dx)).join(' '); });
+  const runes = RUNES.map((d, i) => `<path d="${shift(d, 66 + i * 17, 21)}"/>`).join('');
+  const chain = [...Array(9)].map((_, i) => { const x = 72 + i * 12; return `<path d="M${x} 309.5L${x + 3.5} 313L${x} 316.5L${x - 3.5} 313Z" fill="${i % 2 ? 'url(#hgAur)' : 'none'}" stroke="#D9A766" stroke-opacity=".7" stroke-width=".8"/>`; }).join('') + '<path d="M60 313H66M174 313H180" stroke="#D9A766" stroke-opacity=".5" stroke-width=".8"/>';
+  return `<svg viewBox="0 0 240 340" role="img" aria-label="Sablier, ${Math.round(frac * 100)} % écoulé">
   <defs>
     <linearGradient id="hgSand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${W.sand[0]}"/><stop offset=".55" stop-color="${W.sand[1]}"/><stop offset="1" stop-color="${W.sand[2]}"/></linearGradient>
-    <linearGradient id="hgCap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34466E"/><stop offset="1" stop-color="#151F38"/></linearGradient>
-    <linearGradient id="hgPost" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#18223C"/><stop offset=".45" stop-color="#3E5380"/><stop offset="1" stop-color="#16203A"/></linearGradient>
+    <linearGradient id="hgShade" gradientUnits="userSpaceOnUse" x1="66" y1="0" x2="174" y2="0"><stop offset="0" stop-color="#0B1224" stop-opacity=".55"/><stop offset=".28" stop-color="#0B1224" stop-opacity="0"/><stop offset=".62" stop-color="#fff" stop-opacity=".06"/><stop offset=".8" stop-color="#0B1224" stop-opacity="0"/><stop offset="1" stop-color="#0B1224" stop-opacity=".5"/></linearGradient>
+    <pattern id="hgGrain" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1.2" r=".55" fill="#fff" fill-opacity=".32"/><circle cx="4.2" cy="2.6" r=".45" fill="#0B1224" fill-opacity=".28"/><circle cx="2.4" cy="4.6" r=".5" fill="#fff" fill-opacity=".2"/><circle cx="5.2" cy="5.3" r=".4" fill="#0B1224" fill-opacity=".22"/></pattern>
+    <radialGradient id="hgCrat"><stop offset="0" stop-color="#0B1224" stop-opacity=".55"/><stop offset="1" stop-color="#0B1224" stop-opacity="0"/></radialGradient>
+    <radialGradient id="hgSpill"><stop offset="0" stop-color="${W.c}" stop-opacity=".5"/><stop offset="1" stop-color="${W.c}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hgCap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A4D78"/><stop offset=".5" stop-color="#1E2A48"/><stop offset="1" stop-color="#121A30"/></linearGradient>
+    <linearGradient id="hgCap2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26355A"/><stop offset="1" stop-color="#0F1629"/></linearGradient>
+    <linearGradient id="hgPost" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#121A30"/><stop offset=".38" stop-color="#4A5F8E"/><stop offset=".55" stop-color="#2C3B60"/><stop offset="1" stop-color="#0F1629"/></linearGradient>
+    ${brass('hgBrass')}
+    <linearGradient id="hgAurU" gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="180" y2="0"><stop offset="0" stop-color="#5FE0A6"/><stop offset=".3" stop-color="#3CCFC0"/><stop offset=".55" stop-color="#5AA9FF"/><stop offset=".8" stop-color="#9A7CF0"/><stop offset="1" stop-color="#D46FB0"/></linearGradient>
     <linearGradient id="hgAur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5FE0A6"/><stop offset=".3" stop-color="#3CCFC0"/><stop offset=".55" stop-color="#5AA9FF"/><stop offset=".8" stop-color="#9A7CF0"/><stop offset="1" stop-color="#D46FB0"/></linearGradient>
-    <radialGradient id="hgGlass" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#BFE3FF" stop-opacity=".12"/><stop offset="1" stop-color="#5AA9FF" stop-opacity=".03"/></radialGradient>
+    <linearGradient id="hgGlass" gradientUnits="userSpaceOnUse" x1="68" y1="0" x2="172" y2="0"><stop offset="0" stop-color="#BFE3FF" stop-opacity=".2"/><stop offset=".2" stop-color="#BFE3FF" stop-opacity=".05"/><stop offset=".5" stop-color="#BFE3FF" stop-opacity=".015"/><stop offset=".8" stop-color="#BFE3FF" stop-opacity=".05"/><stop offset="1" stop-color="#BFE3FF" stop-opacity=".18"/></linearGradient>
     <clipPath id="hgTopClip"><path d="${HG_TOP}"/></clipPath><clipPath id="hgBotClip"><path d="${HG_BOT}"/></clipPath>
-    <filter id="hgGlow" x="-40%" y="-20%" width="180%" height="140%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="hgGlow" x="-40%" y="-20%" width="180%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="hgRune" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
-  <rect x="34" y="28" width="7" height="244" rx="3.5" fill="url(#hgPost)"/><rect x="159" y="28" width="7" height="244" rx="3.5" fill="url(#hgPost)"/>
+  <path d="${HG_POST(120)}" fill="url(#hgPost)" opacity=".35"/>
+  <path d="${HG_POST(44)}" fill="url(#hgPost)"/><path d="${HG_POST(196)}" fill="url(#hgPost)"/>
+  <ellipse id="hgSpT" cx="120" cy="132" rx="64" ry="42" fill="url(#hgSpill)" opacity="${(g.r * .8).toFixed(2)}"/>
+  <ellipse id="hgSpB" cx="120" cy="262" rx="72" ry="46" fill="url(#hgSpill)" opacity="${(.2 + .8 * frac).toFixed(2)}"/>
   <path d="${HG}" fill="url(#hgGlass)"/>
   <g filter="url(#hgGlow)">
-    <g clip-path="url(#hgTopClip)"><path id="hgTop" d="${g.top}" fill="url(#hgSand)"/><path id="hgSurf" d="${g.surf}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.2"/></g>
-    <line id="hgStr" x1="100" y1="145" x2="100" y2="${g.sy}" stroke="${W.sand[0]}" stroke-width="2.4" stroke-linecap="round" opacity="${running && frac < .998 ? 1 : 0}"/>
+    <g clip-path="url(#hgTopClip)"><path id="hgTop" d="${g.top}" fill="url(#hgSand)"/></g>
     <g clip-path="url(#hgBotClip)"><path id="hgBot" d="${g.bot}" fill="url(#hgSand)"/></g>
   </g>
-  <path d="${HG}" fill="none" stroke="#AFD6FF" stroke-opacity=".55" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M62 44C63 74 75 102 90 126M90 174C75 198 63 226 62 256" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="3" stroke-linecap="round"/>
-  <path d="M140 46C139 60 135 72 130 82M130 218C135 228 139 240 140 254" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="2" stroke-linecap="round"/>
-  ${cap(12)}${cap(270)}
-  <rect x="38" y="29" width="124" height="1.6" rx=".8" fill="url(#hgAur)" opacity=".85"/><rect x="38" y="269.4" width="124" height="1.6" rx=".8" fill="url(#hgAur)" opacity=".85"/>
+  <g clip-path="url(#hgTopClip)"><path id="hgTopS" d="${g.top}" fill="url(#hgShade)"/><path id="hgTopG" d="${g.top}" fill="url(#hgGrain)"/>
+    <ellipse id="hgCr" cx="120" cy="${g.cy}" rx="${g.crx}" ry="${g.cry}" fill="url(#hgCrat)" opacity="${g.r > .002 ? 1 : 0}"/>
+    <path id="hgSurf" d="${g.surf}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.1"/></g>
+  <g clip-path="url(#hgBotClip)"><path id="hgBotS" d="${g.bot}" fill="url(#hgShade)"/><path id="hgBotG" d="${g.bot}" fill="url(#hgGrain)"/></g>
+  <line id="hgStr" x1="120" y1="172" x2="120" y2="${g.sy}" stroke="${W.sand[0]}" stroke-width="1" stroke-opacity=".45" opacity="${running && frac < .998 ? 1 : 0}"/>
+  <g id="hgGr">${'<circle r="0" opacity="0"/>'.repeat(140)}</g>
+  <path d="${HG}" fill="none" stroke="#BFE3FF" stroke-opacity=".06" stroke-width="7" stroke-linejoin="round"/>
+  <path d="${HG}" fill="none" stroke="#CFE8FF" stroke-opacity=".6" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M80 60C81 100 94 128 108 150M108 190C94 212 81 240 80 280" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="7" stroke-linecap="round"/>
+  <path d="M78 62C79 88 86 108 96 126M96 214C86 232 79 252 78 278" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M162 64C161 78 157 90 152 100M152 240C157 250 161 262 162 276" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.4" stroke-linecap="round"/>
+  <path class="hgglint" d="M84 64L85 69L90 70L85 71L84 76L83 71L78 70L83 69Z" fill="#fff"/>
+  <path class="hgglint g2" d="M156 250L156.8 253.2L160 254L156.8 254.8L156 258L155.2 254.8L152 254L155.2 253.2Z" fill="#fff"/>
+  <rect x="62" y="43.5" width="116" height="6" rx="3" fill="url(#hgBrass)"/><rect x="62" y="290.5" width="116" height="6" rx="3" fill="url(#hgBrass)"/>
+  <rect x="112" y="166" width="16" height="8" rx="4" fill="url(#hgBrass)"/>
+  ${cap}<g transform="translate(0 340) scale(1 -1)">${cap}</g>
+  <g fill="none" stroke="url(#hgAurU)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#hgRune)" class="hgrunes">${runes}</g>
+  ${chain}
 </svg>`;
 }
+function pAmb() {
+  return `<div class="hgaur"></div><div class="hghalo"></div>
+    <div class="hgstars">${HG_STARS.map(([x, y, s, d, l]) => `<span style="left:${x}%;top:${y}%;--s:${s}px;--d:${d}s;--l:${l}s"></span>`).join('')}</div>
+    <div class="hgmotes">${HG_MOTES.map(([x, l, d, s, dx]) => `<span style="left:${x}%;--l:${l}s;--d:${d}s;--s:${s}px;--dx:${dx}px"></span>`).join('')}</div>`;
+}
+/* animation : grains qui tombent un par un, rebondissent et roulent sur le tas */
+const HGA = { raf: 0, last: 0, paint: 0, gr: [], els: [], acc: 0, rm: (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })() };
+function hgStart() {
+  HGA.els = [...document.querySelectorAll('#hgGr circle')]; HGA.paint = 0;
+  if (!HGA.raf && HGA.els.length) { HGA.last = performance.now(); HGA.raf = requestAnimationFrame(hgLoop); }
+}
+function hgPaint(g) {
+  const set = (id, a, v) => { const e = document.getElementById(id); if (e) e.setAttribute(a, v); };
+  ['hgTop', 'hgTopS', 'hgTopG'].forEach(id => set(id, 'd', g.top));
+  ['hgBot', 'hgBotS', 'hgBotG'].forEach(id => set(id, 'd', g.bot));
+  set('hgSurf', 'd', g.surf); set('hgCr', 'cy', g.cy); set('hgCr', 'rx', g.crx); set('hgCr', 'ry', g.cry); set('hgCr', 'opacity', g.r > .002 ? 1 : 0);
+  set('hgStr', 'y2', g.sy); set('hgStr', 'opacity', PM.running && g.r > .002 ? 1 : 0);
+  set('hgSpT', 'opacity', (g.r * .8).toFixed(2)); set('hgSpB', 'opacity', (.2 + .8 * g.frac).toFixed(2));
+}
+function hgLoop(now) {
+  HGA.raf = 0;
+  if (S.view !== 'pomo' || document.hidden || !HGA.els.length || !HGA.els[0].isConnected) return;
+  const dt = Math.min(3, (now - HGA.last) / 16.67); HGA.last = now;
+  const flipping = !!S.pomoFlip, ph = S.pomoFlip || PM.phase, W = PHASES[ph];
+  const g = pGeo(flipping ? 1 : pFrac());
+  if (!flipping && now - HGA.paint > 400) {
+    HGA.paint = now; hgPaint(g);
+    const c = document.getElementById('pclock'), s = document.getElementById('psub'), t = pmmss(pLeft()), u = pSub();
+    if (c && c.textContent !== t) c.textContent = t;
+    if (s && s.textContent !== u) s.textContent = u;
+  }
+  if (flipping) HGA.gr = [];
+  const run = PM.running && !flipping && g.r > .002 && !HGA.rm;
+  if (run) {
+    HGA.acc += 1.4 * dt;
+    while (HGA.acc >= 1 && HGA.gr.length < HGA.els.length) {
+      HGA.acc--;
+      const pal = [W.sand[0], W.sand[1], W.sand[0], '#FFFFFF'];
+      HGA.gr.push({ x: 120 + (Math.random() - .5) * 2.4, y: 174 + Math.random() * 4, vx: (Math.random() - .5) * .14, vy: .5 + Math.random() * .7, r: .55 + Math.random() * .75, c: pal[Math.floor(Math.random() * pal.length)], o: .6 + Math.random() * .4, roll: 0, life: 0 });
+    }
+    if (HGA.acc > 1) HGA.acc = 1;
+  }
+  for (const p of HGA.gr) {
+    if (!p.roll) {
+      p.vy += .15 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      const s = g.at(p.x);
+      if (p.y >= s - p.r) {
+        if (g.frac > .01 && Math.random() < .4) { p.roll = 1; p.vx = (Math.random() < .5 ? -1 : 1) * (.3 + Math.random() * .7); p.life = 18 + Math.random() * 26; p.y = s - p.r; }
+        else p.dead = 1;
+      }
+    } else {
+      p.x += p.vx * dt; p.vx *= Math.pow(.95, dt); p.y = g.at(p.x) - p.r; p.life -= dt;
+      if (p.life <= 0 || p.x < 70 || p.x > 170) p.dead = 1;
+    }
+  }
+  HGA.gr = HGA.gr.filter(p => !p.dead);
+  HGA.els.forEach((e, i) => {
+    const p = HGA.gr[i];
+    if (!p) { if (e._on) { e.setAttribute('opacity', 0); e._on = 0; } return; }
+    e._on = 1;
+    e.setAttribute('cx', p.x.toFixed(1)); e.setAttribute('cy', p.y.toFixed(1));
+    if (e._p !== p) { e._p = p; e.setAttribute('r', p.r.toFixed(2)); e.setAttribute('fill', p.c); }
+    e.setAttribute('opacity', (p.roll ? p.o * Math.min(1, p.life / 12) : p.o).toFixed(2));
+  });
+  if (PM.running || HGA.gr.length || flipping) HGA.raf = requestAnimationFrame(hgLoop);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.view === 'pomo') hgStart(); });
+
 function vPomo() {
   const c = pCfg(), flipping = !!S.pomoFlip, ph = S.pomoFlip || PM.phase, W = PHASES[ph];
   const left = flipping ? 0 : pLeft(), frac = flipping ? 1 : pFrac();
   const h = pHabit(), n = c.days[todayKey()] || 0, cyc = Math.min(PM.cycle || 0, c.every);
   const dots = [...Array(c.every)].map((_, i) => `<i class="${i < cyc ? 'on' : i === cyc && PM.phase === 'work' ? 'cur' : ''}"></i>`).join('');
-  return `<main class="pomo" style="--c:${W.c};--t:${W.t}">
+  return `<main class="pomo" style="--c:${W.c};--t:${W.t};--cg:${W.g}">
     <div class="between" style="width:100%"><button class="icon-btn" data-a="pomo-close" aria-label="Retour">${ic('back', 22, 2)}</button>
       <span class="eyebrow">Pomodoro</span>
       <button class="icon-btn" data-a="pomo-set" aria-label="Réglages du Pomodoro">${ic('gear', 20, 1.9)}</button></div>
     <div class="seg pseg" role="tablist">${Object.keys(PHASES).map(p => `<button role="tab" aria-selected="${p === PM.phase}" class="${p === PM.phase ? 'on' : ''}" data-a="pomo-phase" data-v="${p}">${PHASES[p].name}</button>`).join('')}</div>
-    <div class="hgw ${PM.running && !flipping ? 'run' : ''} ${flipping ? 'flip' : ''}"><div class="hghalo"></div>${pHg(frac, ph, PM.running && !flipping)}</div>
+    <div class="hgw ${PM.running && !flipping ? 'run' : ''} ${flipping ? 'flip' : ''}">${pAmb()}<div class="hgbody">${pHg(frac, ph, PM.running && !flipping)}</div><div class="hgfloor"></div></div>
     <div class="pclockw"><span class="pclock" id="pclock">${pmmss(left)}</span><span class="psub" id="psub">${pSub()}</span></div>
     <div class="pdots" aria-label="${cyc} sur ${c.every} avant la pause longue">${dots}</div>
     <div class="row" style="gap:14px"><button class="round" data-a="pomo-reset" aria-label="Recommencer cette étape">${ic('refresh', 20, 2)}</button>
@@ -3956,16 +4086,7 @@ Object.assign(A, {
 function pomoTick() {
   if (!PM.running || S.pomoFlip) return;
   if (Date.now() >= PM.endAt) { pFinish(Date.now() - PM.endAt > 5000); return; }
-  if (S.view === 'pomo') {
-    const c = document.getElementById('pclock'); if (!c) return;
-    c.textContent = pmmss(pLeft()); document.getElementById('psub').textContent = pSub();
-    const g = pGeo(pFrac());
-    document.getElementById('hgTop').setAttribute('d', g.top);
-    document.getElementById('hgSurf').setAttribute('d', g.surf);
-    document.getElementById('hgBot').setAttribute('d', g.bot);
-    document.getElementById('hgStr').setAttribute('y2', g.sy);
-    if (!PMLOCK && !document.hidden) pLock(true);
-  }
+  if (S.view === 'pomo') { if (!PMLOCK && !document.hidden) pLock(true); if (!HGA.raf) hgStart(); }
   const pl = document.getElementById('pomoline'); if (pl) pl.textContent = pLine();
 }
 document.addEventListener('keydown', ev => { // barre d'espace sur l'ordinateur
